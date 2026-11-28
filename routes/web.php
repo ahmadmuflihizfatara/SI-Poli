@@ -47,7 +47,7 @@ Route::middleware(['auth', 'auth.session', 'cache.headers:no_store;private'])->g
     // Pengisian bersama (kursor & isian akun lain); hak akses dibawa token terenkripsi dari halaman formulirnya
     Route::post('/kolaborasi', KolaborasiController::class)->middleware('throttle:400,1')->name('kolaborasi');
     Route::get('/laporan-kesehatan', [KeluhanController::class, 'index'])->name('laporan-kesehatan.index');
-    Route::get('/laporan-kesehatan/ekspor', [KeluhanController::class, 'ekspor'])->name('laporan-kesehatan.ekspor');
+    Route::get('/laporan-kesehatan/ekspor', [KeluhanController::class, 'ekspor'])->middleware('throttle:ekspor')->name('laporan-kesehatan.ekspor');
     Route::get('/laporan-kesehatan/{keluhan}', [KeluhanController::class, 'show'])->whereNumber('keluhan')->middleware('can:lihat-keluhan')->name('laporan-kesehatan.show');
     Route::middleware('can:riwayat-kesehatan')->controller(RiwayatKesehatanController::class)->prefix('riwayat-kesehatan')->name('riwayat-kesehatan.')->group(function () {
         Route::get('/', 'index')->name('index');
@@ -68,7 +68,7 @@ Route::middleware(['auth', 'auth.session', 'cache.headers:no_store;private'])->g
             });
         });
 
-    Route::middleware('can:bagian-psikolog')->controller(RiwayatKesehatanController::class)
+    Route::middleware(['can:bagian-psikolog', 'throttle:ekspor'])->controller(RiwayatKesehatanController::class)
         ->prefix('riwayat-kesehatan/psikologi')->name('riwayat-kesehatan.psikologi.')->group(function () {
             Route::get('/export-pdf', 'eksporPsikologi')->name('ekspor');
             Route::get('/{taruna}/export-pdf', 'eksporPsikologiSatu')->whereNumber('taruna')->name('ekspor.satu');
@@ -91,7 +91,7 @@ Route::middleware(['auth', 'auth.session', 'cache.headers:no_store;private'])->g
         });
 
         // Ekspor riwayat kesehatan
-        Route::controller(RiwayatKesehatanController::class)->prefix('riwayat-kesehatan')->name('riwayat-kesehatan.')->group(function () {
+        Route::middleware('throttle:ekspor')->controller(RiwayatKesehatanController::class)->prefix('riwayat-kesehatan')->name('riwayat-kesehatan.')->group(function () {
             Route::get('/export-pdf', 'eksporSemua')->name('ekspor');
             Route::get('/{taruna}/export-pdf', 'eksporSatu')->whereNumber('taruna')->name('ekspor.satu');
         });
@@ -105,7 +105,7 @@ Route::middleware(['auth', 'auth.session', 'cache.headers:no_store;private'])->g
             Route::post('/', 'store')->middleware('can:tambah-pemeriksaan')->name('store');
 
             // Ekspor tidak tersedia untuk pengasuh
-            Route::middleware('can:riwayat-pemeriksaan')->group(function () {
+            Route::middleware(['can:riwayat-pemeriksaan', 'throttle:ekspor'])->group(function () {
                 // Rute Ekspor Umum (Nama rute unik tanpa duplikasi)
                 Route::get('/ekspor/pdf', 'eksporPdf')->name('ekspor.pdf.semua');
                 Route::get('/ekspor/excel', 'eksporExcel')->name('ekspor.excel.semua');

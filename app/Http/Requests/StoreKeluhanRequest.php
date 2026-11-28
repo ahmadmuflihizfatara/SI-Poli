@@ -26,13 +26,13 @@ class StoreKeluhanRequest extends FormRequest
             'pemeriksa_id' => Pegawai::aturanPemeriksa(Pegawai::JABATAN_POLIKLINIK),
             ...Keluhan::aturanVital(),
             'waktu_laporan' => 'required|date|before_or_equal:now',
-            'keluhan' => 'required|string',
+            'keluhan' => 'required|string|max:5000',
             ...Keluhan::ATURAN_OBAT,
-            'hasil_pemeriksaan' => 'nullable|string',
-            'keterangan' => 'nullable|string',
+            'hasil_pemeriksaan' => 'nullable|string|max:5000',
+            'keterangan' => 'nullable|string|max:2000',
             'status' => 'required|in:Ringan,Sedang,Berat',
-            // keluhan ringan boleh tanpa jadwal kontrol
-            'tanggal_kontrol_selanjutnya' => 'nullable|required_unless:status,Ringan|date|after_or_equal:today',
+            // keluhan ringan boleh tanpa jadwal kontrol; batas atas 1 tahun mencegah salah ketik tahun ekstrem (WSTG-BUSL-07)
+            'tanggal_kontrol_selanjutnya' => 'nullable|required_unless:status,Ringan|date|after_or_equal:today|before_or_equal:+1 year',
         ];
     }
 

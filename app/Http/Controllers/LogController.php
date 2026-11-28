@@ -19,7 +19,13 @@ class LogController extends Controller
 
     public function index(Request $request): View
     {
-        $f = $request->only(['q', 'waktu', 'aksi', 'sumber', 'pengguna']);
+        $f = $request->validate([
+            'q' => 'nullable|string|max:100',
+            'waktu' => 'nullable|string',
+            'aksi' => 'nullable|string',
+            'sumber' => 'nullable|string|max:100',
+            'pengguna' => 'nullable|string',
+        ]);
 
         $log = LogAktivitas::with('user')
             ->when($f['q'] ?? null, fn ($q, $v) => $q->where('pesan', 'like', '%'.$v.'%'))

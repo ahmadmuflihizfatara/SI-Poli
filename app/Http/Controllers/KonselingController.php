@@ -11,6 +11,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /** Laporan Kesehatan bagian psikolog: keluhan psikologi & riwayat konseling (admin & psikolog, route can:bagian-psikolog). */
@@ -52,8 +53,8 @@ class KonselingController extends Controller
         $data = $request->validate([
             'taruna_id' => 'required|exists:taruna,id',
             'pemeriksa_id' => Pegawai::aturanPemeriksa(Pegawai::JABATAN_PSIKOLOGI),
-            'keluhan' => 'required|string',
-            'terapi' => 'required|string',
+            'keluhan' => 'required|string|max:5000',
+            'terapi' => 'required|string|max:5000',
             ...$this->aturanLanjut(),
         ], ['pemeriksa_id.required' => 'Pilih psikolog pemeriksa dari daftar.', 'pemeriksa_id.exists' => 'Pilih psikolog pemeriksa dari daftar.'],
             ['terapi' => 'terapi psikologi', 'pemeriksa_id' => 'nama pemeriksa']);
@@ -96,22 +97,24 @@ class KonselingController extends Controller
     public function update(Request $request, KeluhanPsikologi $konseling): RedirectResponse
     {
         $data = $request->validate([
-            'hasil_konseling' => 'required|string',
-            'terapi' => 'required|string',
+            'hasil_konseling' => 'required|string|max:5000',
+            'terapi' => 'required|string|max:5000',
             ...$this->aturanLanjut(),
         ], [], ['hasil_konseling' => 'hasil konseling', 'terapi' => 'terapi psikologi']);
 
-        $konseling->riwayat()->create(['tanggal_konseling' => today(), 'hasil_konseling' => $data['hasil_konseling']]);
-
         $terapiLama = $konseling->terapi;
         $lanjut = (bool) $data['lanjut_konseling'];
-        $konseling->update([
-            'terapi' => $data['terapi'],
-            'lanjut_konseling' => $lanjut,
-            'tanggal_konseling_selanjutnya' => $data['tanggal_konseling_selanjutnya'] ?? null,
-            // Waktu selesai dicatat saat pertama dinyatakan tidak lanjut; dibuka lagi bila konseling dilanjutkan
-            'selesai_at' => $lanjut ? null : ($konseling->selesai_at ?? now()),
-        ]);
+
+        DB::transaction(function () use ($konseling, $data, $lanjut): void {
+            $konseling->riwayat()->create(['tanggal_konseling' => today(), 'hasil_konseling' => $data['hasil_konseling']]);
+            $konseling->update([
+                'terapi' => $data['terapi'],
+                'lanjut_konseling' => $lanjut,
+                'tanggal_konseling_selanjutnya' => $data['tanggal_konseling_selanjutnya'] ?? null,
+                // Waktu selesai dicatat saat pertama dinyatakan tidak lanjut; dibuka lagi bila konseling dilanjutkan
+                'selesai_at' => $lanjut ? null : ($konseling->selesai_at ?? now()),
+            ]);
+        });
 
         $terapi = $terapiLama === $data['terapi'] ? "terapi tetap {$data['terapi']}" : "terapi diubah dari {$terapiLama} menjadi {$data['terapi']}";
         LogAktivitas::catat('Edit', self::SUMBER_LOG,
@@ -125,7 +128,7 @@ class KonselingController extends Controller
     {
         return [
             'lanjut_konseling' => 'required|boolean',
-            'tanggal_konseling_selanjutnya' => 'exclude_unless:lanjut_konseling,1|required|date|after_or_equal:today',
+            'tanggal_konseling_selanjutnya' => 'exclude_unless:lanjut_konseling,1|required|date|after_or_equal:today|before_or_equal:+1 year',
         ];
     }
 

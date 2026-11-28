@@ -22,13 +22,13 @@ class StoreKontrolRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'hasil_pemeriksaan' => 'required|string',
+            'hasil_pemeriksaan' => 'required|string|max:5000',
             'pemeriksa_id' => Pegawai::aturanPemeriksa(Pegawai::JABATAN_POLIKLINIK),
             ...Keluhan::aturanVital(),
             ...Keluhan::ATURAN_OBAT,
             'perlu_rujukan' => 'required|in:1,0',
             'tempat_rujukan' => 'nullable|string|max:150',
-            'tanggal_kontrol_selanjutnya' => 'required|date|after_or_equal:today',
+            'tanggal_kontrol_selanjutnya' => 'required|date|after_or_equal:today|before_or_equal:+1 year',
         ];
     }
 

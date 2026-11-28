@@ -18,8 +18,8 @@ class PegawaiController extends Controller
 {
     public function index(Request $request): View
     {
-        $q = $request->query('q');
-        $jabatan = (array) $request->query('jabatan');
+        $q = $request->validate(['q' => 'nullable|string|max:100'])['q'] ?? null;
+        $jabatan = array_values(array_filter((array) $request->query('jabatan'), 'is_string'));
 
         return view('data-pegawai.data-pegawai', [
             'pegawai' => Pegawai::when($q, fn ($query) => $query->where('nama', 'like', "%$q%"))

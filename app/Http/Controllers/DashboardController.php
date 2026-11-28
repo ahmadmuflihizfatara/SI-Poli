@@ -65,7 +65,8 @@ class DashboardController extends Controller
 
     public function index(Request $request): View
     {
-        $periode = array_key_exists($request->query('periode'), self::PERIODE) ? $request->query('periode') : 'hari-ini';
+        $p = $request->query('periode');
+        $periode = is_string($p) && array_key_exists($p, self::PERIODE) ? $p : 'hari-ini';
         $awal = match ($periode) {
             '7-hari' => today()->subDays(6),
             'bulan-ini' => today()->startOfMonth(),

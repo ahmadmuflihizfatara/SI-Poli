@@ -46,6 +46,9 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(20)->by($request->ip()),
         ]);
 
+        // Batas laju ekspor PDF/Excel agar rendering DomPDF tidak dimanfaatkan untuk membebani server (WSTG-BUSL-05).
+        RateLimiter::for('ekspor', fn (Request $request) => Limit::perMinute(10)->by((string) ($request->user()?->id ?? $request->ip())));
+
         Gate::define('admin', fn (User $user) => $user->role === 'admin');
         // Dokter mendapat bagian KLB tanpa otomatis memperoleh bagian perawat lainnya.
         Gate::define('bagian-perawat', fn (User $user) => in_array($user->role, ['admin', 'perawat'], true));

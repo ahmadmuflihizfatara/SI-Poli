@@ -29,8 +29,8 @@ class AkunController extends Controller
 
     public function index(Request $request): View
     {
-        $q = $request->query('q');
-        $role = (array) $request->query('role');
+        $q = $request->validate(['q' => 'nullable|string|max:100'])['q'] ?? null;
+        $role = array_values(array_filter((array) $request->query('role'), 'is_string'));
 
         return view('manajemen-akun.manajemen-akun', [
             'akun' => User::when($q, fn ($query) => $query->where(fn ($w) => $w->where('name', 'like', "%$q%")->orWhere('username', 'like', "%$q%")))

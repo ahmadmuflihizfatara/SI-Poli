@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Setup SI-Poli di Ubuntu 24.04 bersih (Nginx + PHP 8.4 + MariaDB + HTTPS). Jalankan sebagai root:
-#   DOMAIN=poli.jembatanlayang.cloud EMAIL=kamu@gmail.com bash server-setup.sh
+#   DOMAIN=poli.example.com EMAIL=admin@example.com bash server-setup.sh
 # Situs lain: salin /etc/nginx/sites-available/si-poli jadi file baru (ganti server_name & root), lalu `certbot --nginx -d domainbaru`.
 # Update aplikasi: bash /var/www/si-poli/deploy/update.sh
 set -euo pipefail
@@ -25,6 +25,8 @@ command -v node >/dev/null && [ "$(node -v | cut -d. -f1 | tr -d v)" -ge 22 ] ||
   curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && apt-get install -y nodejs; }
 
 update-alternatives --set php /usr/bin/php8.4
+sed -i 's/^expose_php\s*=.*/expose_php = Off/' /etc/php/8.4/fpm/php.ini
+systemctl reload php8.4-fpm || true
 mysql -e "CREATE DATABASE IF NOT EXISTS $DB CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS 'sipoli'@'localhost' IDENTIFIED BY '$DBPASS';
 ALTER USER 'sipoli'@'localhost' IDENTIFIED BY '$DBPASS';
@@ -65,17 +67,27 @@ chmod -R ug+rwX storage bootstrap/cache
 echo "* * * * * cd $APP && php artisan schedule:run >> /dev/null 2>&1" | crontab -u www-data -
 
 # HSTS dikirim aplikasi (middleware TerapkanHsts) hanya lewat HTTPS, jadi tidak diulang di Nginx
+# Jika DOMAIN diisi, tolak permintaan dengan header Host asing (WSTG-INPV-17 F-02)
+DEFAULT_REJECT=""
+[ -z "$DOMAIN" ] || DEFAULT_REJECT=$'server {\n    listen 80 default_server;\n    server_name _;\n    return 444;\n}\n'
 cat > /etc/nginx/sites-available/si-poli <<NGINX
+$DEFAULT_REJECT
 server {
     listen 80;
     server_name ${DOMAIN:-_};
+    server_tokens off;
     root $APP/public;
     index index.php;
     client_max_body_size 10M;
+    add_header X-Robots-Tag "noindex, nofollow" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
 
     location / { try_files \$uri \$uri/ /index.php?\$query_string; }
     location ~ \.php\$ {
         include snippets/fastcgi-php.conf;
+        fastcgi_hide_header X-Powered-By;
         fastcgi_pass unix:/run/php/php8.4-fpm.sock;
     }
     location ~ /\.(?!well-known) { deny all; }

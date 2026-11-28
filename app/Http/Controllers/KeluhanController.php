@@ -14,6 +14,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -82,35 +83,39 @@ class KeluhanController extends Controller
 
         $taruna = Taruna::findOrFail($data['taruna_id']);
 
-        $keluhan = Keluhan::create([
-            'taruna_id' => $taruna->id,
-            'created_by' => auth()->id(),
-            'pemeriksa_id' => $data['pemeriksa_id'],
-            'tanggal_awal' => $waktuLaporan->toDateString(),
-            'waktu_laporan' => $waktuLaporan,
-            'tanggal_kontrol_selanjutnya' => $data['tanggal_kontrol_selanjutnya'] ?? null,
-            'keluhan' => $data['keluhan'],
-            'terapi' => $data['terapi'],
-            'hasil_pemeriksaan' => $data['hasil_pemeriksaan'] ?? null,
-            'keterangan' => $data['keterangan'] ?? null,
-            'status' => $data['status'],
-            ...Keluhan::kondisiDariIsian($data),
-            'ruang_kelas' => $taruna->kelas,
-            'ruang_kamar' => $taruna->kamar,
-        ]);
+        $keluhan = DB::transaction(function () use ($taruna, $data, $waktuLaporan): Keluhan {
+            $keluhan = Keluhan::create([
+                'taruna_id' => $taruna->id,
+                'created_by' => auth()->id(),
+                'pemeriksa_id' => $data['pemeriksa_id'],
+                'tanggal_awal' => $waktuLaporan->toDateString(),
+                'waktu_laporan' => $waktuLaporan,
+                'tanggal_kontrol_selanjutnya' => $data['tanggal_kontrol_selanjutnya'] ?? null,
+                'keluhan' => $data['keluhan'],
+                'terapi' => $data['terapi'],
+                'hasil_pemeriksaan' => $data['hasil_pemeriksaan'] ?? null,
+                'keterangan' => $data['keterangan'] ?? null,
+                'status' => $data['status'],
+                ...Keluhan::kondisiDariIsian($data),
+                'ruang_kelas' => $taruna->kelas,
+                'ruang_kamar' => $taruna->kamar,
+            ]);
 
-        // baris pertama Riwayat Kontrol = data saat keluhan dilaporkan (waktu = waktu laporan)
-        $kontrolAwal = $keluhan->riwayatKontrol()->make([
-            'created_by' => auth()->id(),
-            'pemeriksa_id' => $data['pemeriksa_id'],
-            'tanggal_kontrol' => $waktuLaporan->toDateString(),
-            'hasil_kontrol' => $data['hasil_pemeriksaan'] ?? $data['keluhan'],
-            ...Keluhan::kondisiDariIsian($data),
-            'terapi' => $data['terapi'],
-            'tanggal_kontrol_selanjutnya' => $data['tanggal_kontrol_selanjutnya'] ?? null,
-        ]);
-        $kontrolAwal->created_at = $waktuLaporan;
-        $kontrolAwal->save();
+            // baris pertama Riwayat Kontrol = data saat keluhan dilaporkan (waktu = waktu laporan)
+            $kontrolAwal = $keluhan->riwayatKontrol()->make([
+                'created_by' => auth()->id(),
+                'pemeriksa_id' => $data['pemeriksa_id'],
+                'tanggal_kontrol' => $waktuLaporan->toDateString(),
+                'hasil_kontrol' => $data['hasil_pemeriksaan'] ?? $data['keluhan'],
+                ...Keluhan::kondisiDariIsian($data),
+                'terapi' => $data['terapi'],
+                'tanggal_kontrol_selanjutnya' => $data['tanggal_kontrol_selanjutnya'] ?? null,
+            ]);
+            $kontrolAwal->created_at = $waktuLaporan;
+            $kontrolAwal->save();
+
+            return $keluhan;
+        });
 
         LogAktivitas::catat('Tambah', self::SUMBER_LOG,
             "Keluhan baru taruna {$keluhan->taruna->nama} ditambahkan oleh pemeriksa {$keluhan->pemeriksa->nama}: {$data['keluhan']}, status {$data['status']}, terapi {$data['terapi']}, "
@@ -147,10 +152,13 @@ class KeluhanController extends Controller
     {
         abort_if($keluhan->status_pemulihan === 'Sembuh', 403, 'Taruna sudah dinyatakan sembuh, keluhan tidak bisa diperbarui lagi.');
 
-        $kontrol = $keluhan->riwayatKontrol()->create($request->kontrol());
-
         $terapiLama = $keluhan->terapi;
-        $keluhan->update($kontrol->only('terapi', 'tanggal_kontrol_selanjutnya'));
+        $kontrol = DB::transaction(function () use ($request, $keluhan): RiwayatKontrol {
+            $kontrol = $keluhan->riwayatKontrol()->create($request->kontrol());
+            $keluhan->update($kontrol->only('terapi', 'tanggal_kontrol_selanjutnya'));
+
+            return $kontrol;
+        });
 
         $terapi = $terapiLama === $kontrol->terapi ? "terapi tetap {$kontrol->terapi}" : "terapi diubah dari {$terapiLama} menjadi {$kontrol->terapi}";
         LogAktivitas::catat('Edit', self::SUMBER_LOG,

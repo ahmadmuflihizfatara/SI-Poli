@@ -15,8 +15,11 @@ class TarunaController extends Controller
 {
     public function index(Request $request): View
     {
-        $q = $request->query('q');
-        $filter = ['tingkat' => (array) $request->query('tingkat'), 'jenis_kelamin' => (array) $request->query('jenis_kelamin')];
+        $q = $request->validate(['q' => 'nullable|string|max:100'])['q'] ?? null;
+        $filter = [
+            'tingkat' => array_values(array_filter((array) $request->query('tingkat'), 'is_string')),
+            'jenis_kelamin' => array_values(array_filter((array) $request->query('jenis_kelamin'), 'is_string')),
+        ];
 
         return view('data-taruna.data-taruna', [
             'taruna' => Taruna::when($q, fn ($query) => $query->where(fn ($w) => $w->where('nama', 'like', "%$q%")->orWhere('npm', 'like', "%$q%")))

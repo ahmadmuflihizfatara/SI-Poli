@@ -1,6 +1,7 @@
 {{-- partials/head.blade.php — kepala halaman bersama. Pakai: @include('partials.head', ['judul' => 'Dashboard']) --}}
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
 <title>{{ $judul }} | SI-Poliklinik</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
