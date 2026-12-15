@@ -77,10 +77,13 @@ class ManajemenAkunTest extends TestCase
 
         // Dinonaktifkan, bukan dihapus: baris & atribusi tetap ada, akun bisa diaktifkan kembali
         $this->get(route('akun.show', $sari))->assertOk()->assertSee('Nonaktifkan Akun');
-        $this->patch(route('akun.nonaktifkan', $sari))->assertRedirect(route('akun.show', $sari));
+        $this->patch(route('akun.nonaktifkan', $sari))->assertRedirect(route('akun.show', $sari))->assertSessionHas('popup.nada', 'hapus');
         $this->assertNotNull($sari->fresh()->nonaktif_at);
+        // popup hasil beranimasi tampil sekali di halaman tujuan
+        $this->get(route('akun.show', $sari))->assertSee('id="popup-hasil"', false)->assertSee('Akun dinonaktifkan');
+        $this->get(route('akun.show', $sari))->assertDontSee('id="popup-hasil"', false);
         $this->get(route('akun.index'))->assertSee('Nonaktif');
-        $this->patch(route('akun.aktifkan', $sari))->assertRedirect(route('akun.show', $sari));
+        $this->patch(route('akun.aktifkan', $sari))->assertRedirect(route('akun.show', $sari))->assertSessionHas('popup.judul', 'Akun diaktifkan kembali');
         $this->assertNull($sari->fresh()->nonaktif_at);
 
         $this->assertSame([
@@ -140,7 +143,7 @@ class ManajemenAkunTest extends TestCase
         $this->get(route('pengaturan'))->assertOk();
 
         $this->put(route('pengaturan.sandi'), ['current_password' => 'password', 'password' => 'sandiSendiri1', 'password_confirmation' => 'sandiSendiri1'])
-            ->assertRedirect(route('pengaturan'));
+            ->assertRedirect(route('dashboard'));
         $this->assertFalse($user->fresh()->wajib_ganti_sandi);
         $this->get(route('dashboard'))->assertOk();
     }

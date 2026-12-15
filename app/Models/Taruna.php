@@ -12,6 +12,19 @@ class Taruna extends Model
 {
     protected $table = 'taruna';
 
+    /** Tingkat taruna; "Purna" = sudah lulus. */
+    public const TINGKAT = ['I', 'II', 'III', 'IV', 'Purna'];
+
+    /** Label tingkat untuk tampilan: "Tingkat II", atau "Purna" untuk taruna yang sudah lulus. */
+    public static function labelTingkat(?string $tingkat): string
+    {
+        return match ($tingkat) {
+            null => '-',
+            'Purna' => 'Purna',
+            default => "Tingkat $tingkat",
+        };
+    }
+
     /** @return HasMany<Keluhan, $this> */
     public function keluhan(): HasMany
     {

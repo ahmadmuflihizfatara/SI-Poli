@@ -118,7 +118,10 @@ class AkunController extends Controller
         $akun->putusSesi();
         LogAktivitas::catat('Edit', self::SUMBER_LOG, "Akun {$akun->username} dinonaktifkan.");
 
-        return redirect()->route('akun.show', $akun)->with('status', "Akun {$akun->username} berhasil dinonaktifkan.");
+        return redirect()->route('akun.show', $akun)->with('popup', [
+            'nada' => 'hapus', 'judul' => 'Akun dinonaktifkan',
+            'pesan' => "Akun {$akun->username} tidak bisa masuk lagi dan sesinya sudah diakhiri. Riwayat data atas nama akun ini tetap tersimpan.",
+        ]);
     }
 
     public function aktifkan(User $akun): RedirectResponse
@@ -126,7 +129,10 @@ class AkunController extends Controller
         $akun->forceFill(['nonaktif_at' => null])->save();
         LogAktivitas::catat('Edit', self::SUMBER_LOG, "Akun {$akun->username} diaktifkan kembali.");
 
-        return redirect()->route('akun.show', $akun)->with('status', "Akun {$akun->username} berhasil diaktifkan kembali.");
+        return redirect()->route('akun.show', $akun)->with('popup', [
+            'judul' => 'Akun diaktifkan kembali',
+            'pesan' => "Akun {$akun->username} sudah bisa masuk lagi dengan kata sandi yang lama.",
+        ]);
     }
 
     public function setujuiSandi(User $akun): RedirectResponse

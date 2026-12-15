@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Keluhan;
+use App\Models\LogAktivitas;
 use App\Models\Pegawai;
 use App\Models\Taruna;
 use App\Models\User;
@@ -30,6 +31,13 @@ class DataTarunaPegawaiTest extends TestCase
 
         $this->assertSame('C303', $taruna->fresh()->kamar);
         $this->get(route('taruna.index', ['q' => 'Bima']))->assertSee('Bima Sakti')->assertSee('C303');
+
+        // setiap perubahan tercatat di Log Sistem; simpan tanpa perubahan tidak dicatat
+        $this->put(route('taruna.update', $taruna), ['kamar' => 'C303'] + self::TARUNA)->assertSessionHasNoErrors();
+        $this->assertSame([
+            ['Tambah', 'Taruna Bima Sakti ditambahkan (Tingkat II).'],
+            ['Edit', 'Data taruna Bima Sakti diubah: kamar dari B202 menjadi C303.'],
+        ], LogAktivitas::where('sumber_daya', 'Data Taruna')->orderBy('id')->get()->map(fn ($l) => [$l->aksi, $l->pesan])->all());
     }
 
     public function test_admin_menambah_dan_mengubah_data_pegawai(): void
@@ -44,6 +52,7 @@ class DataTarunaPegawaiTest extends TestCase
         $this->put(route('pegawai.update', $pegawai), ['nama' => 'Ns. Rina', 'jabatan' => 'Psikolog'])->assertSessionHasNoErrors();
 
         $this->assertSame('Psikolog', $pegawai->fresh()->jabatan);
+        $this->assertSame(['Tambah', 'Edit'], LogAktivitas::where('sumber_daya', 'Data Pegawai')->orderBy('id')->pluck('aksi')->all());
         $this->get(route('pegawai.index'))->assertOk()->assertSee('Ns. Rina');
     }
 
@@ -59,6 +68,18 @@ class DataTarunaPegawaiTest extends TestCase
         $this->get(route('taruna.index', ['tingkat' => ['I', 'III']]))->assertSee('Citra Dewi')->assertDontSee('Bima Sakti');
         $this->get(route('taruna.index', ['tingkat' => ['I', 'II'], 'jenis_kelamin' => ['Laki-laki']]))->assertSee('Bima Sakti')->assertDontSee('Citra Dewi');
         $this->get(route('pegawai.index', ['jabatan' => ['Perawat']]))->assertSee('Ns. Rina')->assertDontSee('dr. Sinta Uji');
+    }
+
+    public function test_taruna_yang_sudah_lulus_ditandai_tingkat_purna(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        Taruna::create(self::TARUNA);
+
+        $this->post(route('taruna.store'), ['nama' => 'Alumni Uji', 'tingkat' => 'Purna'])->assertSessionHasNoErrors();
+        $this->post(route('taruna.store'), ['nama' => 'Tingkat Salah', 'tingkat' => 'V'])->assertSessionHasErrors('tingkat');
+
+        $this->assertDatabaseHas('taruna', ['nama' => 'Alumni Uji', 'tingkat' => 'Purna']);
+        $this->get(route('taruna.index', ['tingkat' => ['Purna']]))->assertSee('Alumni Uji')->assertDontSee('Bima Sakti');
     }
 
     public function test_data_taruna_hanya_wajib_nama(): void
@@ -79,11 +100,13 @@ class DataTarunaPegawaiTest extends TestCase
         [$bebas, $sakit] = [Taruna::create(['nama' => 'Bebas']), Taruna::create(self::TARUNA)];
         Keluhan::create(['taruna_id' => $sakit->id, 'tanggal_awal' => today(), 'keluhan' => 'Demam', 'terapi' => 'Istirahat', 'status' => 'Ringan']);
 
-        $this->delete(route('taruna.destroy', $bebas))->assertSessionHas('status', 'Taruna Bebas berhasil dihapus.');
+        $this->delete(route('taruna.destroy', $bebas))->assertSessionHas('popup', fn (array $p) => $p['nada'] === 'hapus' && str_contains($p['pesan'], 'Taruna Bebas berhasil dihapus'));
         $this->delete(route('taruna.destroy', $sakit))->assertSessionHas('status', fn (string $pesan) => str_contains($pesan, 'tidak dapat dihapus'));
 
         $this->assertModelMissing($bebas);
         $this->assertModelExists($sakit);
+        $this->assertDatabaseHas('log_aktivitas', ['aksi' => 'Hapus', 'sumber_daya' => 'Data Taruna', 'pesan' => 'Taruna Bebas dihapus.']);
+        $this->assertDatabaseCount('log_aktivitas', 1); // penghapusan yang ditolak tidak dicatat
         $this->assertDatabaseCount('keluhan', 1);
     }
 
@@ -93,7 +116,7 @@ class DataTarunaPegawaiTest extends TestCase
         [$bebas, $pemeriksa] = [Pegawai::create(['nama' => 'Ns. Bebas', 'jabatan' => 'Perawat']), Pegawai::create(['nama' => 'dr. Andi', 'jabatan' => 'Dokter'])];
         Keluhan::create(['taruna_id' => Taruna::create(self::TARUNA)->id, 'pemeriksa_id' => $pemeriksa->id, 'tanggal_awal' => today(), 'keluhan' => 'Demam', 'terapi' => 'Istirahat', 'status' => 'Ringan']);
 
-        $this->delete(route('pegawai.destroy', $bebas))->assertSessionHas('status', 'Pegawai Ns. Bebas berhasil dihapus.');
+        $this->delete(route('pegawai.destroy', $bebas))->assertSessionHas('popup', fn (array $p) => $p['nada'] === 'hapus' && str_contains($p['pesan'], 'Pegawai Ns. Bebas berhasil dihapus'));
         $this->delete(route('pegawai.destroy', $pemeriksa))->assertSessionHas('status', fn (string $pesan) => str_contains($pesan, 'tidak dapat dihapus'));
 
         $this->assertModelMissing($bebas);

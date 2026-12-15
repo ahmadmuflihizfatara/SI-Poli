@@ -11,7 +11,7 @@
         .ik-data dt { font: 400 max(13px, .8125rem)/1.3 var(--font-sans); color: var(--text-muted); }
         .ik-data dd { margin: .25rem 0 0; font: 500 clamp(15px, 1rem, 16px)/1.4 var(--font-sans); color: var(--text); font-variant-numeric: tabular-nums; }
         .ik-isi { font-size: clamp(15px, 1rem, 16px); font-weight: 500; white-space: pre-line; }
-        /* Penanda berwarna selalu disertai ikon + teks (tidak bergantung pada warna saja). Warna tetap di tema gelap */
+        /* Penanda berwarna selalu disertai ikon + teks (tidak bergantung pada warna saja) */
         .ik-tanda { display: inline-flex; align-items: center; gap: .375rem; padding: .3125rem .75rem .3125rem .625rem; border-radius: var(--radius-full); font: 600 max(14px, .875rem)/1.1 var(--font-sans); white-space: nowrap; }
         .ik-tanda svg { width: 1rem; height: 1rem; flex: none; }
         .ik-tanda--selesai { background: #146b5f; color: #fff; }

@@ -45,13 +45,10 @@
         /* tingkat keparahan: ikon + warna semantik (hijau/kuning/merah) saat dipilih */
         .kb-parah svg { width: 1.125rem; height: 1.125rem; flex: none; }
         .kb-parah--ringan svg { color: #146b5f; }
-        .kb-parah--sedang svg { color: #a86f0b; }
+        .kb-parah--sedang svg { color: #a88508; }
         .kb-parah--berat svg { color: #b42318; }
-        html.dark .kb-parah--ringan svg { color: #85c9b8; }
-        html.dark .kb-parah--sedang svg { color: #f0c46a; }
-        html.dark .kb-parah--berat svg { color: #f4a196; }
         .kb-form .kb-parah--ringan:has(input:checked) { background: #146b5f; color: #fff; }
-        .kb-form .kb-parah--sedang:has(input:checked) { background: #e3a531; color: #232620; }
+        .kb-form .kb-parah--sedang:has(input:checked) { background: #f4cf57; color: #232620; }
         .kb-form .kb-parah--berat:has(input:checked) { background: #b42318; color: #fff; }
         .kb-form .kb-parah:has(input:checked) svg { color: currentColor; }
         .kb-form .kb-parah:has(input:checked):hover { filter: brightness(.93); }

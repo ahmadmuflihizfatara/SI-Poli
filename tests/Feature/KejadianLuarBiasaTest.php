@@ -30,6 +30,7 @@ class KejadianLuarBiasaTest extends TestCase
 
         $this->post(route('klb.store'), ['nama' => 'Diare Massal Asrama Putra', 'deskripsi' => 'Diare akut setelah makan malam'])->assertRedirect();
         $klb = KejadianLuarBiasa::sole();
+        $this->get(route('klb.show', $klb))->assertSee('id="popup-hasil"', false)->assertSee('Kejadian luar biasa dibuat');
         $this->assertSame('Berlangsung', $klb->status);
 
         // isian sama dengan Tambahkan Keluhan Baru di Laporan Kesehatan, tanpa tingkat keparahan
@@ -67,7 +68,7 @@ class KejadianLuarBiasaTest extends TestCase
         // Terpisah dari laporan kesehatan utama
         $this->assertSame(0, Keluhan::count());
 
-        $this->patch(route('klb.selesai', $klb))->assertRedirect();
+        $this->patch(route('klb.selesai', $klb))->assertRedirect()->assertSessionHas('popup.judul', 'Kejadian luar biasa selesai');
         $this->assertTrue($klb->fresh()->selesai());
         $this->post(route('klb.keluhan.store', $klb), $keluhan)->assertForbidden();
         $this->get(route('klb.show', $klb))->assertDontSee('Tambah Keluhan')->assertDontSee('data-konfirmasi', false);

@@ -42,7 +42,7 @@
                 <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>
                 <input type="search" name="q" value="{{ $q }}" class="pl-input" placeholder="Cari nama atau NPM taruna...">
             </label>
-            @include('partials.saring', ['kunci' => 'tingkat', 'label' => 'Tingkat', 'opsi' => ['I' => 'Tingkat I', 'II' => 'Tingkat II', 'III' => 'Tingkat III', 'IV' => 'Tingkat IV'], 'terpilih' => $filter['tingkat']])
+            @include('partials.saring', ['kunci' => 'tingkat', 'label' => 'Tingkat', 'opsi' => collect(\App\Models\Taruna::TINGKAT)->mapWithKeys(fn ($t) => [$t => \App\Models\Taruna::labelTingkat($t)])->all(), 'terpilih' => $filter['tingkat']])
             @include('partials.saring', ['kunci' => 'jenis_kelamin', 'label' => 'Jenis kelamin', 'opsi' => ['Laki-laki' => 'Laki-laki', 'Perempuan' => 'Perempuan'], 'terpilih' => $filter['jenis_kelamin']])
             @include('partials.reset-saring', ['url' => route('taruna.index'), 'aktif' => $q || array_filter($filter)])
             <div class="pl-toolbar__end">
@@ -116,7 +116,7 @@
                 </div>
                 @include('partials.combobox', [
                     'id' => 'pilih-tingkat', 'name' => 'tingkat', 'label' => 'Tingkat', 'wajib' => null, 'placeholder' => 'Pilih tingkat', 'terpilih' => old('tingkat'),
-                    'opsi' => array_map(fn ($t) => ['id' => $t, 'nama' => "Tingkat $t"], ['I', 'II', 'III', 'IV']),
+                    'opsi' => array_map(fn ($t) => ['id' => $t, 'nama' => \App\Models\Taruna::labelTingkat($t)], \App\Models\Taruna::TINGKAT),
                 ])
                 <div class="pl-field">
                     <label class="pl-field-label" for="kelas">Kelas</label>

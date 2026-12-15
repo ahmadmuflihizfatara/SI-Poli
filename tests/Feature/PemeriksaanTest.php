@@ -28,7 +28,7 @@ class PemeriksaanTest extends TestCase
         $this->post(route('pemeriksaan-kesehatan.store'), ['jenis' => 'Samapta', 'nama' => ''])->assertSessionHasErrors('nama');
         $this->get(route('pemeriksaan-kesehatan.index'))->assertSee('data-buka="Samapta"', false); // popup terbuka lagi setelah gagal validasi
         $this->post(route('pemeriksaan-kesehatan.store'), ['jenis' => 'Samapta', 'nama' => 'Samapta I', 'keterangan' => 'Semester ganjil'])
-            ->assertRedirect(route('pemeriksaan-kesehatan.show', $kegiatan = KegiatanPemeriksaan::sole()));
+            ->assertRedirect(route('pemeriksaan-kesehatan.show', $kegiatan = KegiatanPemeriksaan::sole()))->assertSessionHas('popup.judul', 'Pemeriksaan dimulai');
 
         $mulai = today()->locale('id')->translatedFormat('j F Y');
         $this->assertSame(['Samapta', 'Samapta I', today()->toDateString(), null], [$kegiatan->jenis, $kegiatan->nama, $kegiatan->tanggal_mulai->toDateString(), $kegiatan->tanggal_selesai]);
@@ -69,6 +69,49 @@ class PemeriksaanTest extends TestCase
             ->assertSessionHasErrors(['tanggal_mulai' => 'Tanggal mulai tidak boleh melewati hari ini.']);
         $this->post(route('pemeriksaan-kesehatan.store'), ['jenis' => 'MPTB', 'nama' => 'MPTB'])->assertSessionHasErrors('tanggal_mulai');
         $this->assertSame(0, KegiatanPemeriksaan::count());
+    }
+
+    public function test_pemeriksaan_lainnya_hanya_mengambil_data_yang_dipilih_termasuk_isian_tambahan(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'dokter']));
+        $taruna = Taruna::create(['nama' => 'Uji Lainnya', 'tingkat' => 'II']);
+        Taruna::create(['nama' => 'Sudah Lulus', 'tingkat' => 'Purna']);
+
+        $this->get(route('pemeriksaan-kesehatan.index'))->assertSee('data-tambah="Lainnya"', false)->assertSee('name="standar[]"', false);
+        // minimal satu data; isian tambahan kosong diabaikan, nama isian tidak boleh kembar
+        $this->post(route('pemeriksaan-kesehatan.store'), ['jenis' => 'Lainnya', 'nama' => 'Kosong', 'tambahan' => ['', ' ']])->assertSessionHasErrors('standar');
+        $this->post(route('pemeriksaan-kesehatan.store'), ['jenis' => 'Lainnya', 'nama' => 'Kembar', 'tambahan' => ['Berat badan', 'berat badan']])->assertSessionHasErrors('tambahan.1');
+        $this->assertDatabaseCount('kegiatan_pemeriksaan', 0);
+
+        $this->post(route('pemeriksaan-kesehatan.store'), [
+            'jenis' => 'Lainnya', 'nama' => 'Cek Berat Badan', 'standar' => ['keluhan', 'nadi'], 'tambahan' => ['Berat badan (kg)', ''],
+        ])->assertSessionHasNoErrors()->assertSessionHas('popup.judul', 'Pemeriksaan dimulai');
+        $kegiatan = KegiatanPemeriksaan::sole();
+        $this->assertSame(['nadi', 'keluhan'], $kegiatan->kolomHasil()); // urutan mengikuti kolom bawaan
+        $this->assertSame(['Berat badan (kg)'], $kegiatan->isianTambahan());
+        $this->assertStringEndsWith('Data diambil: Nadi, Keluhan, Berat badan (kg).', LogAktivitas::sole()->pesan);
+
+        // tabel isian hanya berisi kolom yang dipilih; taruna purna tidak ikut
+        $this->get(route('pemeriksaan-kesehatan.show', $kegiatan))->assertOk()
+            ->assertSee("name=\"data[{$taruna->id}][nadi]\"", false)->assertSee("name=\"data[{$taruna->id}][tambahan][0]\"", false)
+            ->assertDontSee("name=\"data[{$taruna->id}][suhu]\"", false)->assertSee('Berat badan (kg)')->assertDontSee('Sudah Lulus');
+
+        // kolom yang tidak dipilih diabaikan walau dikirim
+        $this->post(route('pemeriksaan-kesehatan.simpan', $kegiatan), ['data' => [$taruna->id => ['nadi' => '80', 'keluhan' => 'Pusing', 'suhu' => '39', 'tambahan' => ['62']]]])
+            ->assertSessionHasNoErrors();
+        $hasil = Pemeriksaan::sole();
+        $this->assertSame([80, 'Pusing', null, ['Berat badan (kg)' => '62']], [$hasil->nadi, $hasil->keluhan, $hasil->suhu, $hasil->tambahan]);
+        $this->assertTrue($kegiatan->sudahDiperiksa($hasil));
+
+        $this->post(route('pemeriksaan-kesehatan.simpan', $kegiatan), ['data' => [$taruna->id => ['nadi' => '80', 'keluhan' => 'Pusing', 'tambahan' => ['63']]]]);
+        $this->assertStringContainsString('ditambahkan: nadi 80, keluhan Pusing, Berat badan (kg) 62', LogAktivitas::orderBy('id')->get()[1]->pesan);
+        $this->assertStringContainsString('diubah: Berat badan (kg) dari 62 menjadi 63', LogAktivitas::latest('id')->first()->pesan);
+
+        $this->get(route('pemeriksaan-kesehatan.detail', [$kegiatan, $taruna]))->assertOk()->assertSee('Sudah diperiksa')->assertSee('63');
+        $csv = $this->get(route('pemeriksaan-kesehatan.ekspor.excel', $kegiatan))->assertOk()->streamedContent();
+        $this->assertStringContainsString('Nama;"Nadi (x/menit)";Keluhan;"Berat badan (kg)";', $csv);
+        $this->assertStringContainsString('"Uji Lainnya";80;Pusing;63;', $csv);
+        $this->get(route('pemeriksaan-kesehatan.ekspor.pdf', $kegiatan))->assertOk();
     }
 
     public function test_samapta_tetap_mulai_hari_ini_walau_tanggal_mulai_dikirim(): void
@@ -152,8 +195,11 @@ class PemeriksaanTest extends TestCase
         $this->assertNull($kegiatan->refresh()->tanggal_selesai);
 
         $this->actingAs(User::factory()->create(['role' => 'dokter']))
-            ->patch(route('pemeriksaan-kesehatan.selesai', $kegiatan))->assertRedirect(route('pemeriksaan-kesehatan.show', $kegiatan));
+            ->patch(route('pemeriksaan-kesehatan.selesai', $kegiatan))->assertRedirect(route('pemeriksaan-kesehatan.show', $kegiatan))
+            ->assertSessionHas('popup.judul', 'Pemeriksaan selesai');
         $this->assertSame(today()->toDateString(), $kegiatan->refresh()->tanggal_selesai->toDateString());
+        // popup hasil tampil sekali di halaman pemeriksaan
+        $this->get(route('pemeriksaan-kesehatan.show', $kegiatan))->assertSee('id="popup-hasil"', false);
         $this->assertStringContainsString('dinyatakan selesai', LogAktivitas::sole()->pesan);
 
         $this->post(route('pemeriksaan-kesehatan.simpan', $kegiatan), ['data' => [$taruna->id => $vital]])->assertSessionHasErrors('kegiatan');
@@ -185,7 +231,8 @@ class PemeriksaanTest extends TestCase
                 ->get(route('pemeriksaan-kesehatan.show', $kegiatan))->assertOk()
                 ->assertSee('data-konfirmasi="konfirmasi-aktifkan"', false)->assertSee('Apakah Anda yakin ingin mengaktifkan kembali');
 
-            $this->patch(route('pemeriksaan-kesehatan.aktifkan', $kegiatan))->assertRedirect(route('pemeriksaan-kesehatan.show', $kegiatan));
+            $this->patch(route('pemeriksaan-kesehatan.aktifkan', $kegiatan))->assertRedirect(route('pemeriksaan-kesehatan.show', $kegiatan))
+                ->assertSessionHas('popup.judul', 'Pemeriksaan diaktifkan kembali');
 
             $this->assertFalse($kegiatan->refresh()->selesai());
             $this->assertModelExists($hasil);
@@ -226,12 +273,14 @@ class PemeriksaanTest extends TestCase
 
             $this->actingAs(User::factory()->create(['role' => $role]))
                 ->get(route('pemeriksaan-kesehatan.show', $kegiatan))->assertSee('Hapus pemeriksaan');
-            $this->delete(route('pemeriksaan-kesehatan.destroy', $kegiatan))->assertRedirect(route('pemeriksaan-kesehatan.index'));
+            $this->delete(route('pemeriksaan-kesehatan.destroy', $kegiatan))->assertRedirect(route('pemeriksaan-kesehatan.index'))
+                ->assertSessionHas('popup', fn (array $p) => $p['nada'] === 'hapus' && $p['judul'] === 'Pemeriksaan dihapus');
 
             $this->assertModelMissing($kegiatan);
             $this->assertModelMissing($hasil);
             $this->assertNull($logHasil->refresh()->pemeriksaan_id); // log lama tetap ada
             $this->assertSame("Pemeriksaan Samapta $role (".$kegiatan->labelRentang().') dihapus beserta 1 hasil.', LogAktivitas::latest('id')->first()->pesan);
+            $this->assertSame('Hapus', LogAktivitas::latest('id')->first()->aksi);
         }
     }
 
@@ -323,7 +372,7 @@ class PemeriksaanTest extends TestCase
         $this->assertStringContainsString('suhu dari 36.5 menjadi 38', $log[1]->pesan);
 
         $this->get(route('pemeriksaan-kesehatan.index'))->assertDontSee('1 dari');
-        $this->actingAs($admin)->get(route('log.index', ['sumber' => 'Pemeriksaan MPTB']))
+        $this->actingAs($admin)->get(route('log.index', ['sumber' => ['Pemeriksaan MPTB']]))
             ->assertOk()->assertSee(route('log.show', $log[1]))->assertSee($baru->nama);
         $this->get(route('log.show', $log[1]))->assertOk()->assertSee('Lihat pemeriksaan')
             ->assertSee($p->url())->assertSee('suhu dari 36.5 menjadi 38');

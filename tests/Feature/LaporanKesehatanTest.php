@@ -34,6 +34,21 @@ class LaporanKesehatanTest extends TestCase
             ->assertDontSee('title="Kontrol bulan lalu"', false);
     }
 
+    public function test_nama_obat_yang_sering_dipakai_muncul_sebagai_saran_isian(): void
+    {
+        $taruna = Taruna::create(['nama' => 'Uji Obat']);
+        foreach (["Paracetamol · 3x1\nAntasida", 'paracetamol · 3x1 · Sesudah makan', 'Paracetamol', 'Ambroxol'] as $terapi) {
+            Keluhan::create(['taruna_id' => $taruna->id, 'tanggal_awal' => today(), 'keluhan' => 'Demam', 'terapi' => $terapi, 'status' => 'Ringan']);
+        }
+
+        // terbanyak dulu (seri: yang terbaru dulu), huruf besar/kecil digabung dengan ejaan yang paling sering; aturan pakai tidak ikut
+        $this->assertSame(['Paracetamol' => 3, 'Ambroxol' => 1, 'Antasida' => 1], Keluhan::obatSering());
+
+        $this->actingAs(User::factory()->create(['role' => 'perawat']))->get(route('laporan-kesehatan.create'))->assertOk()
+            ->assertSee('id="saran-obat" role="listbox"', false)->assertSee('data-nama="Paracetamol"', false)->assertSee('Dicatat 3×')
+            ->assertSee('data-saran-obat', false);
+    }
+
     public function test_pasien_sembuh_tidak_dianggap_terlambat(): void
     {
         $this->seed(TarunaSeeder::class);

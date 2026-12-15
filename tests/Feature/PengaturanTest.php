@@ -11,17 +11,17 @@ class PengaturanTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_pengaturan_tema_dibuka_dari_profil_dan_tombol_tema_mengambang_dihapus(): void
+    public function test_pengaturan_dibuka_dari_profil_dan_hanya_berisi_ubah_kata_sandi(): void
     {
         $this->get(route('pengaturan'))->assertRedirect(route('login'));
 
         $this->actingAs(User::factory()->create(['role' => 'psikolog']))
             ->get(route('dashboard'))->assertOk()
             ->assertSee('href="'.route('pengaturan').'" class="pl-side__user"', false)
-            ->assertDontSee('createThemeToggle');
+            ->assertDontSee("localStorage.getItem('theme')", false);
 
         $this->get(route('pengaturan'))->assertOk()
-            ->assertSee('Mode warna')->assertSee('Terang')->assertSee('Gelap')->assertSee('Ikuti sistem');
+            ->assertSee('Ubah Kata Sandi')->assertDontSee('Mode warna');
     }
 
     public function test_pengguna_bisa_mengubah_kata_sandinya_sendiri_dari_pengaturan(): void
@@ -36,10 +36,15 @@ class PengaturanTest extends TestCase
         $this->assertTrue(Hash::check('password', $user->refresh()->password));
 
         $this->put(route('pengaturan.sandi'), ['current_password' => 'password', 'password' => 'sandiBaru1', 'password_confirmation' => 'sandiBaru1'])
-            ->assertRedirect(route('pengaturan'))->assertSessionHas('status', 'Kata sandi berhasil diubah.');
+            ->assertRedirect(route('dashboard'))->assertSessionHas('popup.judul', 'Kata sandi berhasil diubah');
         $user->refresh();
         $this->assertTrue(Hash::check('sandiBaru1', $user->password));
         $this->assertNull($user->sandi_baru); // permintaan lupa sandi yang tertunda dibatalkan
+        $this->assertDatabaseHas('log_aktivitas', ['user_id' => $user->id, 'aksi' => 'Edit', 'sumber_daya' => 'Pengaturan']);
+
+        // Popup sukses tampil sekali di dashboard tujuan
+        $this->get(route('dashboard'))->assertOk()->assertSee('Kata sandi berhasil diubah');
+        $this->get(route('dashboard'))->assertOk()->assertDontSee('Kata sandi berhasil diubah');
 
         auth()->logout();
         $this->put(route('pengaturan.sandi'), [])->assertRedirect(route('login'));

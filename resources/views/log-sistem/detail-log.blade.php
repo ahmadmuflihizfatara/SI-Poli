@@ -10,7 +10,6 @@
 
     @php
         $role = \App\Http\Controllers\LogController::PENGGUNA[$log->user?->role] ?? '-';
-        $badge = ['Tambah' => 'pl-badge-primary', 'Edit' => 'pl-badge-accent'];
         [$url, $tautan] = match (true) {
             (bool) $log->keluhan_id => [route('laporan-kesehatan.show', $log->keluhan_id), 'Lihat laporan kesehatan'],
             (bool) $log->pemeriksaan => [$log->pemeriksaan->url(), 'Lihat pemeriksaan'],
@@ -48,9 +47,14 @@
                 <dl class="m-0 grid gap-4">
                     <div class="pl-kv">
                         <dt>Aksi</dt>
-                        <dd><span class="pl-badge {{ $badge[$log->aksi] ?? 'pl-badge-primary' }}">{{ $log->aksi }}</span></dd>
+                        <dd><span class="pl-badge" style="--ring: {{ \App\Http\Controllers\LogController::AKSI[$log->aksi] ?? 'var(--neutral-400)' }}">{{ $log->aksi }}</span></dd>
                     </div>
-                    <div class="pl-kv"><dt>Sumber Daya</dt><dd>{{ $log->sumber_daya }}</dd></div>
+                    @php [$menu, $bagian] = \App\Http\Controllers\LogController::formatSumber($log->sumber_daya); @endphp
+                    <div class="pl-kv">
+                        <dt>Sumber Daya</dt>
+                        <dd>{{ $menu }}</dd>
+                        @if ($bagian)<dd class="body-sm !font-normal text-muted">{{ $bagian }}</dd>@endif
+                    </div>
                     <div class="pl-kv">
                         <dt>Pengguna</dt>
                         <dd>{{ $role }}</dd>

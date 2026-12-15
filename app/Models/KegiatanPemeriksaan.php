@@ -8,8 +8,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
-/** Satu kegiatan MPTB/Samapta (nama, tanggal mulai, selesai lewat tombol); hasil per taruna ada di Pemeriksaan. */
-#[Fillable(['jenis', 'nama', 'keterangan', 'tanggal_mulai', 'tanggal_selesai', 'created_by'])]
+/**
+ * Satu kegiatan MPTB/Samapta/Lainnya (nama, tanggal mulai, selesai lewat tombol); hasil per taruna ada di Pemeriksaan.
+ * Lainnya: data yang diambil dipilih saat dibuat (isian = {standar: kolom Pemeriksaan::HASIL, tambahan: label isian buatan sendiri}).
+ */
+#[Fillable(['jenis', 'nama', 'keterangan', 'isian', 'tanggal_mulai', 'tanggal_selesai', 'created_by'])]
 class KegiatanPemeriksaan extends Model
 {
     protected $table = 'kegiatan_pemeriksaan';
@@ -19,7 +22,53 @@ class KegiatanPemeriksaan extends Model
         return [
             'tanggal_mulai' => 'date',
             'tanggal_selesai' => 'date',
+            'isian' => 'array',
         ];
+    }
+
+    /**
+     * Kolom hasil bawaan yang diisi; MPTB & Samapta selalu semuanya.
+     *
+     * @return list<string>
+     */
+    public function kolomHasil(): array
+    {
+        return $this->jenis === 'Lainnya'
+            ? array_values(array_intersect(Pemeriksaan::HASIL, $this->isian['standar'] ?? []))
+            : Pemeriksaan::HASIL;
+    }
+
+    /**
+     * Label isian tambahan buatan pembuat kegiatan (khusus Lainnya).
+     *
+     * @return list<string>
+     */
+    public function isianTambahan(): array
+    {
+        return $this->isian['tambahan'] ?? [];
+    }
+
+    /**
+     * Isian yang harus terisi agar taruna dianggap sudah diperiksa; 'tambahan.N' = isian tambahan ke-N.
+     * Lainnya: semua data yang dipilih kecuali terapi (kecuali hanya terapi yang dipilih).
+     *
+     * @return list<string>
+     */
+    public function isianWajib(): array
+    {
+        if ($this->jenis !== 'Lainnya') {
+            return Pemeriksaan::WAJIB;
+        }
+        $wajib = [...array_diff($this->kolomHasil(), ['terapi']), ...array_map(fn ($i) => "tambahan.$i", array_keys($this->isianTambahan()))];
+
+        return $wajib ?: $this->kolomHasil();
+    }
+
+    public function sudahDiperiksa(Pemeriksaan $hasil): bool
+    {
+        return collect($this->isianWajib())->every(fn (string $k) => (str_starts_with($k, 'tambahan.')
+            ? $hasil->tambahan[$this->isianTambahan()[(int) substr($k, 9)]] ?? null
+            : $hasil->$k) !== null);
     }
 
     /** Selesai = sudah dinyatakan selesai lewat tombol; sebelumnya tanggal_selesai kosong. */

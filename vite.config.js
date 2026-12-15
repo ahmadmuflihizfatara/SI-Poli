@@ -17,6 +17,8 @@ export default defineConfig({
         tailwindcss(),
     ],
     server: {
+        // CSP tidak mengenal alamat IPv6 ([::1]), jadi dev server dipaku ke IPv4
+        host: '127.0.0.1',
         watch: {
             ignored: ['**/storage/framework/views/**'],
         },

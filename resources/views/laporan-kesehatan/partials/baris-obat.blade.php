@@ -3,9 +3,10 @@
 <div class="flex items-end gap-3 pb-3 border-b border-[var(--border)]" data-baris-obat>
     <div class="grid flex-1 min-w-0 gap-3 grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]" data-kolom-obat>
         @foreach ($bagianObat as [$kunci, $labelBagian, $contoh, $wajibBagian])
-            <div class="pl-field">
+            <div class="pl-field relative">
                 <label class="pl-field-label" for="obat-{{ $i }}-{{ $kunci }}">{{ $labelBagian }}{!! $wajibBagian ? $wajib : '' !!}</label>
-                <input class="pl-input" id="obat-{{ $i }}-{{ $kunci }}" name="obat[{{ $i }}][{{ $kunci }}]" value="{{ $o[$kunci] ?? '' }}" maxlength="100" placeholder="{{ $contoh }}" @required($wajibBagian)>
+                <input class="pl-input" id="obat-{{ $i }}-{{ $kunci }}" name="obat[{{ $i }}][{{ $kunci }}]" value="{{ $o[$kunci] ?? '' }}" maxlength="100" placeholder="{{ $contoh }}" @required($wajibBagian)
+                    @if ($kunci === 'nama') data-saran-obat role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="saran-obat" autocomplete="off" @endif>
             </div>
         @endforeach
         @php

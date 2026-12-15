@@ -65,7 +65,7 @@
         .lk-pop__blok + .lk-pop__blok { padding-top: .875rem; border-top: 1px solid var(--border); }
         .lk-pop__blokkepala { display: flex; align-items: center; gap: .625rem; }
         .lk-pop__blokkepala .pl-badge::before { display: none; } /* badge tingkat keparahan: warna latar = tingkat, tanpa titik */
-        .lk-pop__blokkepala .pl-badge { padding: .3125rem .75rem; background: var(--w, var(--cloud)); color: #fff; font: 700 max(13px, .8125rem)/1.2 var(--font-sans); letter-spacing: .01em; }
+        .lk-pop__blokkepala .pl-badge { padding: .3125rem .75rem; background: var(--w, var(--cloud)); color: var(--wt, #fff); font: 700 max(13px, .8125rem)/1.2 var(--font-sans); letter-spacing: .01em; }
         .lk-pop__blokkepala small { color: var(--text-muted); font: 500 max(12px, .75rem)/1.3 var(--font-sans); }
         .lk-pop__aksi { display: flex; gap: .5rem; }
         .lk-pop__aksi > * { flex: 1; justify-content: center; }
@@ -90,8 +90,8 @@
         // penanda setelah nama: [ikon, warna] untuk taruna yang sudah selesai konseling
         $penandaSelesai = ['M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', 'var(--link)'];
         // warna blok kolom warna = warna Masih / Selesai konseling di dashboard; lencana popup = versi lebih gelap agar teks putih terbaca (kontras ≥ 5:1)
-        $warnaStatus = ['Melanjutkan konseling' => '#c88a1e', 'Tidak melanjutkan konseling' => '#6fa89d'];
-        $warnaLencana = ['Melanjutkan konseling' => '#8f6212', 'Tidak melanjutkan konseling' => '#2f7366'];
+        $warnaStatus = ['Melanjutkan konseling' => '#f4cf57', 'Tidak melanjutkan konseling' => '#6fa89d'];
+        $warnaLencana = ['Melanjutkan konseling' => '#f4cf57', 'Tidak melanjutkan konseling' => '#2f7366'];
         // [judul, lebar kolom (px desain / 16), rata tengah]
         $kolom = [
             ['Nama', 8, false], ['NPM', 5.25, true], ['Tingkat', 5.5, true],
@@ -118,7 +118,7 @@
             {{-- Filter pilihan ganda: dalam satu filter = salah satu cocok (ATAU), antarfilter = semua cocok (DAN) --}}
             @include('partials.saring', ['kunci' => 'status', 'label' => 'Status', 'opsi' => ['melanjutkan' => 'Melanjutkan konseling', 'selesai' => 'Tidak melanjutkan konseling'],
                 'warna' => ['melanjutkan' => $warnaStatus['Melanjutkan konseling'], 'selesai' => $warnaStatus['Tidak melanjutkan konseling']]])
-            @include('partials.saring', ['kunci' => 'tingkat', 'label' => 'Tingkat', 'opsi' => ['I' => 'Tingkat I', 'II' => 'Tingkat II', 'III' => 'Tingkat III', 'IV' => 'Tingkat IV']])
+            @include('partials.saring', ['kunci' => 'tingkat', 'label' => 'Tingkat', 'opsi' => ['I' => 'Tingkat I', 'II' => 'Tingkat II', 'III' => 'Tingkat III', 'IV' => 'Tingkat IV', 'Purna' => 'Purna']])
             @include('partials.saring', ['kunci' => 'kontrol', 'label' => 'Konseling', 'opsi' => ['terlambat' => 'Terlambat', 'hari-ini' => 'Hari ini', 'mendatang' => 'Akan datang', 'tanpa' => 'Tanpa jadwal']])
             <button type="button" id="reset-saring" class="pl-btn pl-btn-ghost lk-tombol-bar" disabled>
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
@@ -281,6 +281,7 @@
             const isiBlok = (el, d) => {
                 el.querySelectorAll('[data-isi]').forEach((e) => { e.textContent = d[e.dataset.isi] ?? '-'; });
                 el.querySelector('[data-isi="status"]').style.setProperty('--w', d.warnaStatus);
+                el.querySelector('[data-isi="status"]').style.setProperty('--wt', d.warnaStatus === '#f4cf57' ? '#232620' : '#fff');
                 // badge sama dengan di tabel: ikon (jam = terlambat, kalender = hari ini), tanpa titik
                 const telat = el.querySelector('[data-isi="telat"]');
                 const terlambat = Boolean(d.telat) && d.telat !== 'Hari ini';

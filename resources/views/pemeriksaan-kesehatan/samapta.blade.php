@@ -1,10 +1,10 @@
-{{-- pemeriksaan-kesehatan/samapta.blade.php — Halaman input Samapta (2x per semester) --}}
+{{-- pemeriksaan-kesehatan/samapta.blade.php — Halaman input Samapta (2x per semester) dan pemeriksaan Lainnya (kolom = data yang dipilih saat dibuat) --}}
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    @include('partials.head', ['judul' => 'Samapta'])
+    @include('partials.head', ['judul' => $kegiatan->jenis === 'Samapta' ? 'Samapta' : $kegiatan->nama])
     <style>
-        .smt-table { table-layout: fixed; min-width: 74.75rem; }
+        .smt-table { table-layout: fixed; }
         .smt-table td { padding: .5rem .4rem; height: 3.25rem; }
         .smt-table thead { position: sticky; top: 0; z-index: 1; }
         /* Kepala tabel tegas seperti Laporan Kesehatan: hijau tua + teks putih tebal */
@@ -50,7 +50,16 @@
 
     @include('partials.sidebar')
 
-    @php $selesai = $kegiatan->selesai(); @endphp
+    @php
+        $selesai = $kegiatan->selesai();
+        $kolom = $kegiatan->kolomHasil();
+        $tambahan = $kegiatan->isianTambahan();
+        // [inputmode, placeholder] isian tanda vital; keluhan & terapi berupa textarea
+        $vital = ['tekanan_darah' => [null, '120/80'], 'nadi' => ['numeric', '80'], 'suhu' => ['decimal', '36,5'], 'saturasi' => ['numeric', '98'], 'pernapasan' => ['numeric', '20']];
+        // lebar kolom (rem); kolom tanpa lebar (terapi, isian tambahan) berbagi sisa, minimal 16rem
+        $lebar = ['tekanan_darah' => 6.5, 'nadi' => 5.25, 'suhu' => 5.25, 'saturasi' => 5.25, 'pernapasan' => 7.5, 'keluhan' => 16];
+        $lebarMin = 13 + collect($kolom)->sum(fn ($k) => $lebar[$k] ?? 16) + 16 * count($tambahan);
+    @endphp
 
     <main class="pl-main">
 
@@ -76,7 +85,7 @@
             </div>
             <div>
                 <span class="pk-info__ikon"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v1.5M3 21v-6m0 0 2.77-.693a9 9 0 0 1 6.208.682l.108.054a9 9 0 0 0 6.086.71l3.114-.732a48.524 48.524 0 0 1-.005-10.499l-3.11.732a9 9 0 0 1-6.085-.711l-.108-.054a9 9 0 0 0-6.208-.682L3 4.5M3 15V4.5"/></svg></span>
-                <span><small>Periode Samapta</small><b>{{ $kegiatan->labelRentang() }}</b></span>
+                <span><small>Periode {{ $kegiatan->jenis === 'Samapta' ? 'Samapta' : 'pemeriksaan' }}</small><b>{{ $kegiatan->labelRentang() }}</b></span>
             </div>
             <div>
                 <span class="pk-info__ikon"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg></span>
@@ -148,27 +157,26 @@
             @csrf
 
             <div class="pl-table-wrap max-h-[62vh]">
-                <table class="pl-table smt-table">
-                    {{-- lebar kolom di sini: table-layout fixed hanya membaca baris kepala pertama, yang berisi sel gabungan --}}
+                <table class="pl-table smt-table" style="min-width: {{ $lebarMin }}rem">
+                    {{-- lebar kolom di sini: table-layout fixed hanya membaca baris kepala pertama --}}
                     <colgroup>
                         <col style="width: 13rem">
-                        <col style="width: 6.5rem">
-                        <col style="width: 5.25rem">
-                        <col style="width: 5.25rem">
-                        <col style="width: 5.25rem">
-                        <col style="width: 7.5rem">
-                        <col style="width: 16rem">
+                        @foreach ($kolom as $k)
+                            <col @isset($lebar[$k]) style="width: {{ $lebar[$k] }}rem" @endisset>
+                        @endforeach
+                        @foreach ($tambahan as $label)
+                            <col>
+                        @endforeach
                     </colgroup>
                     <thead>
                         <tr>
                             <th>Nama</th>
-                            <th>Tekanan darah<small>Dewasa: 110–120/70–80 mmHg</small></th>
-                            <th>Nadi<small>Dewasa: 60–100 x/menit</small></th>
-                            <th>Suhu<small>Dewasa: 36,5–37,5 °C</small></th>
-                            <th>Saturasi<small>95–100%</small></th>
-                            <th>Pernapasan<small>Dewasa: 12–20 x/menit</small></th>
-                            <th>Keluhan</th>
-                            <th>Terapi</th>
+                            @foreach ($kolom as $k)
+                                <th>{{ \App\Models\Pemeriksaan::LABEL_HASIL[$k][0] }}@if (\App\Models\Pemeriksaan::LABEL_HASIL[$k][1])<small>{{ \App\Models\Pemeriksaan::LABEL_HASIL[$k][1] }}</small>@endif</th>
+                            @endforeach
+                            @foreach ($tambahan as $label)
+                                <th>{{ $label }}</th>
+                            @endforeach
                         </tr>
                     </thead>
                     <tbody id="smt-isi">
@@ -183,13 +191,17 @@
                                             <svg class="smt-penanda" data-status hidden style="color: var(--link)" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Sudah diperiksa"><path d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
                                         </div>
                                     </td>
-                                    <td><input type="text" class="smt-in vital" data-k="tekanan_darah" name="data[{{ $t['id'] }}][tekanan_darah]" @disabled($kunci) @error("data.{$t['id']}.tekanan_darah") aria-invalid="true" @enderror value="{{ $h['tekanan_darah'] }}" placeholder="120/80" aria-label="Tekanan darah {{ $t['nama'] }}"></td>
-                                    <td><input type="text" inputmode="numeric" class="smt-in vital" data-k="nadi" name="data[{{ $t['id'] }}][nadi]" @disabled($kunci) @error("data.{$t['id']}.nadi") aria-invalid="true" @enderror value="{{ $h['nadi'] }}" placeholder="80" aria-label="Nadi {{ $t['nama'] }}"></td>
-                                    <td><input type="text" inputmode="decimal" class="smt-in vital" data-k="suhu" name="data[{{ $t['id'] }}][suhu]" @disabled($kunci) @error("data.{$t['id']}.suhu") aria-invalid="true" @enderror value="{{ $h['suhu'] }}" placeholder="36,5" aria-label="Suhu {{ $t['nama'] }}"></td>
-                                    <td><input type="text" inputmode="numeric" class="smt-in vital" data-k="saturasi" name="data[{{ $t['id'] }}][saturasi]" @disabled($kunci) @error("data.{$t['id']}.saturasi") aria-invalid="true" @enderror value="{{ $h['saturasi'] }}" placeholder="98" aria-label="Saturasi {{ $t['nama'] }}"></td>
-                                    <td><input type="text" inputmode="numeric" class="smt-in vital" data-k="pernapasan" name="data[{{ $t['id'] }}][pernapasan]" @disabled($kunci) @error("data.{$t['id']}.pernapasan") aria-invalid="true" @enderror value="{{ $h['pernapasan'] }}" placeholder="20" aria-label="Pernapasan {{ $t['nama'] }}"></td>
-                                    <td><textarea rows="1" class="smt-in" data-k="keluhan" name="data[{{ $t['id'] }}][keluhan]" maxlength="255" @disabled($kunci) @error("data.{$t['id']}.keluhan") aria-invalid="true" @enderror aria-label="Keluhan {{ $t['nama'] }}">{{ $h['keluhan'] }}</textarea></td>
-                                    <td><textarea rows="1" class="smt-in" data-k="terapi" name="data[{{ $t['id'] }}][terapi]" maxlength="255" @disabled($kunci) @error("data.{$t['id']}.terapi") aria-invalid="true" @enderror aria-label="Terapi {{ $t['nama'] }}">{{ $h['terapi'] }}</textarea></td>
+                                    @foreach ($kolom as $k)
+                                        @php $judulKolom = \App\Models\Pemeriksaan::LABEL_HASIL[$k][0].' '.$t['nama']; @endphp
+                                        @isset($vital[$k])
+                                            <td><input type="text" @if ($vital[$k][0]) inputmode="{{ $vital[$k][0] }}" @endif class="smt-in vital" data-k="{{ $k }}" name="data[{{ $t['id'] }}][{{ $k }}]" @disabled($kunci) @error("data.{$t['id']}.$k") aria-invalid="true" @enderror value="{{ $h[$k] }}" placeholder="{{ $vital[$k][1] }}" aria-label="{{ $judulKolom }}"></td>
+                                        @else
+                                            <td><textarea rows="1" class="smt-in" data-k="{{ $k }}" name="data[{{ $t['id'] }}][{{ $k }}]" maxlength="255" @disabled($kunci) @error("data.{$t['id']}.$k") aria-invalid="true" @enderror aria-label="{{ $judulKolom }}">{{ $h[$k] }}</textarea></td>
+                                        @endisset
+                                    @endforeach
+                                    @foreach ($tambahan as $i => $label)
+                                        <td><textarea rows="1" class="smt-in" data-k="tambahan.{{ $i }}" name="data[{{ $t['id'] }}][tambahan][{{ $i }}]" maxlength="255" @disabled($kunci) @error("data.{$t['id']}.tambahan.$i") aria-invalid="true" @enderror aria-label="{{ $label }} {{ $t['nama'] }}">{{ $h['tambahan'][$i] ?? '' }}</textarea></td>
+                                    @endforeach
                                 </tr>
                             @endforeach
                         @endforeach
@@ -244,7 +256,7 @@
 
             function statusBaris(tr) {
                 const ambil = (k) => tr.querySelector(`[data-k="${k}"]`).value.trim();
-                const lengkap = ['tekanan_darah', 'nadi', 'suhu', 'saturasi', 'pernapasan', 'keluhan'].every((k) => ambil(k) !== '');
+                const lengkap = @json($kegiatan->isianWajib()).every((k) => ambil(k) !== '');
                 tr.querySelectorAll('.smt-in[data-k]').forEach(tandaiVital);
                 tr.querySelector('[data-status]').hidden = !lengkap;
                 return lengkap;

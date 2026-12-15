@@ -75,7 +75,7 @@
         $psikolog = $bagian === 'psikolog';
         $kategori = $psikolog ? ['Masih konseling', 'Selesai konseling'] : ['Ringan', 'Sedang', 'Berat'];
         // Satu warna = satu makna di seluruh halaman: teal/emas/oranye hanya untuk Ringan/Sedang/Berat (juga ikon kartu).
-        $warnaSakit = $psikolog ? ['#c88a1e', '#6fa89d'] : ['#6fa89d', '#c88a1e', '#d8693f'];
+        $warnaSakit = $psikolog ? ['#f4cf57', '#6fa89d'] : ['#6fa89d', '#f4cf57', '#d8693f'];
         $judul = $psikolog
             ? ['tingkat' => 'Taruna Keluhan Psikologi Per Tingkat', 'jk' => 'Taruna Konseling Berdasarkan Jenis Kelamin', 'banding' => 'Perbandingan Kesehatan Psikologi Taruna']
             : ['tingkat' => 'Taruna Sakit Per Tingkat', 'jk' => 'Taruna Sakit Berdasarkan Jenis Kelamin', 'banding' => 'Perbandingan Kesehatan Taruna'];
@@ -149,11 +149,11 @@
         //                 tren (null = tanpa tren), teks pembanding, naik = buruk]
         $kartu = $psikolog ? [
             ['Taruna yang Menyatakan Keluhan', $menyatakan, '#f0b79b', 'pesan', 'taruna', false, $tren['menyatakan'], $pembanding, true],
-            ['Taruna yang Melanjutkan Konseling', $melanjutkan, '#c88a1e', 'ulang', 'taruna', false, null, null, true],
+            ['Taruna yang Melanjutkan Konseling', $melanjutkan, '#f4cf57', 'ulang', 'taruna', false, null, null, true],
             ['Taruna yang Selesai Konseling', $selesai, '#6fa89d', 'sembuh', 'taruna', false, $tren['selesai'], $pembanding, false],
         ] : [
             ['Sakit Ringan', $ringan, '#6fa89d', 'ringan', 'taruna', false, $tren['ringan'], 'dari kemarin', true],
-            ['Sakit Sedang', $sedang, '#c88a1e', 'sedang', 'taruna', false, $tren['sedang'], 'dari kemarin', true],
+            ['Sakit Sedang', $sedang, '#f4cf57', 'sedang', 'taruna', false, $tren['sedang'], 'dari kemarin', true],
             ['Sakit Berat', $berat, '#d8693f', 'berat', 'taruna, perlu prioritas', false, $tren['berat'], 'dari kemarin', true],
             ['Sembuh', $sembuh, '#9bd6c7', 'sembuh', 'Dinyatakan sembuh '.strtolower($labelPeriode), false, $tren['sembuh'], $pembanding, false],
             ['Isoman', $isoman, '#f0b79b', 'rumah', 'Sedang melaksanakan isolasi mandiri', false, null, null, true],
@@ -336,7 +336,7 @@
                                     <span class="flex min-w-0 flex-1 flex-col gap-0.5">
                                         <b class="truncate font-semibold">{{ $k->taruna->nama }}</b>
                                         <span class="truncate text-muted" style="font-size: max(14px, .875rem)">{{ $k->keluhan }}</span>
-                                        <span class="text-muted tabular-nums" style="font-size: max(12px, .75rem)">NPM {{ $k->taruna->npm }} · Tingkat {{ $k->taruna->tingkat }}</span>
+                                        <span class="text-muted tabular-nums" style="font-size: max(12px, .75rem)">NPM {{ $k->taruna->npm }} · {{ \App\Models\Taruna::labelTingkat($k->taruna->tingkat) }}</span>
                                     </span>
                                     <span class="flex flex-none flex-col items-end gap-1.5">
                                         @if ($psikolog)

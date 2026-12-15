@@ -316,7 +316,7 @@
                 {{-- sama dengan kartu dashboard: ikon tingkat di kanan atas, warna ikon = warna tingkat sakit --}}
                 @foreach ([
                     'Ringan' => ['#6fa89d', 'M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z'],
-                    'Sedang' => ['#c88a1e', 'M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z'],
+                    'Sedang' => ['#f4cf57', 'M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z'],
                     'Berat' => ['#d8693f', 'M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z'],
                 ] as $tingkatRiwayat => [$warna, $ikonTingkat])
                     <div class="pl-stat pl-hover" style="--sev: {{ $warna }}">
@@ -355,12 +355,12 @@
             </label>
 
             {{-- Filter Tingkat --}}
-            @include('partials.saring', ['kunci' => 'tingkat', 'label' => 'Tingkat', 'opsi' => ['Tingkat I' => 'Tingkat I', 'Tingkat II' => 'Tingkat II', 'Tingkat III' => 'Tingkat III', 'Tingkat IV' => 'Tingkat IV']])
+            @include('partials.saring', ['kunci' => 'tingkat', 'label' => 'Tingkat', 'opsi' => ['Tingkat I' => 'Tingkat I', 'Tingkat II' => 'Tingkat II', 'Tingkat III' => 'Tingkat III', 'Tingkat IV' => 'Tingkat IV', 'Purna' => 'Purna']])
 
             {{-- Filter Status: pilihan beda untuk kesehatan & psikologi; yang tidak aktif disembunyikan --}}
             <div id="saringStatusKesehatan" @class(['hidden' => $bagian === 'psikolog'])>
                 @include('partials.saring', ['kunci' => 'statusKesehatan', 'label' => 'Status', 'opsi' => ['Ringan' => 'Ringan', 'Sedang' => 'Sedang', 'Berat' => 'Berat'],
-                    'warna' => ['Ringan' => '#6fa89d', 'Sedang' => '#c88a1e', 'Berat' => '#d8693f']])
+                    'warna' => ['Ringan' => '#6fa89d', 'Sedang' => '#f4cf57', 'Berat' => '#d8693f']])
             </div>
             <div id="saringStatusPsikologi" @class(['hidden' => $bagian !== 'psikolog'])>
                 @include('partials.saring', ['kunci' => 'statusPsikologi', 'label' => 'Status', 'opsi' => ['Melanjutkan konseling' => 'Melanjutkan konseling', 'Tidak melanjutkan konseling' => 'Tidak melanjutkan konseling']])
@@ -609,7 +609,7 @@
         }
 
         // ================== URUT KOLOM (nama, NPM, tingkat): klik = naik → turun → bawaan ==================
-        const ROMAWI = { I: 1, II: 2, III: 3, IV: 4 };
+        const ROMAWI = { I: 1, II: 2, III: 3, IV: 4, Purna: 5 };
         let urutKolom = null, urutArah = 1;
 
         function urutkan(kolom) {
@@ -623,9 +623,9 @@
         }
 
         // ================== GRAFIK TREN ==================
-        const WARNA_KEPARAHAN = { Ringan: '#6fa89d', Sedang: '#c88a1e', Berat: '#d8693f' };
-        const WARNA_KONSELING = { 'Melanjutkan konseling': '#c88a1e', 'Tidak melanjutkan konseling': '#6fa89d' };
-        const WARNA_TINGKAT = { 'Tingkat I': '#4f7fb0', 'Tingkat II': '#8a63b8', 'Tingkat III': '#5a9a52', 'Tingkat IV': '#b0587a' };
+        const WARNA_KEPARAHAN = { Ringan: '#6fa89d', Sedang: '#f4cf57', Berat: '#d8693f' };
+        const WARNA_KONSELING = { 'Melanjutkan konseling': '#f4cf57', 'Tidak melanjutkan konseling': '#6fa89d' };
+        const WARNA_TINGKAT = { 'Tingkat I': '#4f7fb0', 'Tingkat II': '#8a63b8', 'Tingkat III': '#5a9a52', 'Tingkat IV': '#b0587a', Purna: '#7d7f76' };
 
         const isoLokal = d => d.toLocaleDateString('sv-SE');
 

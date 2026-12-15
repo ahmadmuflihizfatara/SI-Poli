@@ -12,20 +12,6 @@
 {{-- Tailwind dibangun lokal (resources/css/app.css), bukan skrip CDN pihak ketiga --}}
 @vite(['resources/css/app.css'])
 <script>
-    // Tema dari halaman Pengaturan: 'light' / 'dark' / kosong = ikuti sistem
-    (function () {
-        try {
-            const savedTheme = localStorage.getItem('theme');
-            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-
-            if (savedTheme === 'dark' || (savedTheme !== 'light' && prefersDark)) {
-                document.documentElement.classList.add('dark');
-            }
-        } catch (error) {
-            // Theme preference is optional when browser storage is unavailable.
-        }
-    })();
-
     // Popup galat isian buatan sendiri, pengganti gelembung bawaan browser ("Please fill out this field").
     // Hanya isian pertama yang ditunjuk (seperti bawaan); popup hilang saat petugas mengetik, mengklik, menekan Esc, atau popup induk ditutup.
     // Browser tanpa Popover API tetap memakai gelembung bawaan.

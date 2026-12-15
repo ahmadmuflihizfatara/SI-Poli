@@ -10,8 +10,7 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
-/* Perilaku v3: dark lewat kelas .dark (halaman Pengaturan), hover juga di layar sentuh */
-@custom-variant dark (&:where(.dark, .dark *));
+/* Perilaku v3: hover juga di layar sentuh */
 @custom-variant hover (&:hover);
 
 @theme {
@@ -26,9 +25,9 @@
     --color-secondary-500: #d8693f;
     --color-secondary-300: #f0b79b;
     --color-secondary-50: #fbeae0;
-    --color-tertiary-800: #7a5308;
-    --color-tertiary-500: #c88a1e;
-    --color-tertiary-50: #fbeacd;
+    --color-tertiary-800: #6b5400;
+    --color-tertiary-500: #f4cf57;
+    --color-tertiary-50: #fdf6d8;
     --color-neutral-900: #232620;
     --color-neutral-600: #55584f;
     --color-neutral-400: #9a9c92;

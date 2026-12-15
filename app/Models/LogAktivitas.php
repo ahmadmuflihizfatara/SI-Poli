@@ -26,6 +26,21 @@ class LogAktivitas extends Model
         ]);
     }
 
+    /**
+     * Catat aksi Edit berisi kolom yang berubah ("kelas dari I RKS A menjadi II RKS A"), dipanggil sebelum save().
+     * Tidak mencatat apa pun bila tidak ada kolom yang berubah.
+     */
+    public static function catatPerubahan(string $sumberDaya, string $subjek, Model $model): void
+    {
+        $rincian = collect($model->getDirty())
+            ->map(fn ($baru, string $kolom) => str_replace('_', ' ', $kolom).' dari '.($model->getOriginal($kolom) ?? '-').' menjadi '.($baru ?? '-'))
+            ->implode(', ');
+
+        if ($rincian !== '') {
+            self::catat('Edit', $sumberDaya, "$subjek diubah: $rincian.");
+        }
+    }
+
     /** @return BelongsTo<Pemeriksaan, $this> */
     public function pemeriksaan(): BelongsTo
     {

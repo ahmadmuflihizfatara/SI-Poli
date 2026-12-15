@@ -6,7 +6,7 @@
     'placeholder' => 'Cari nama atau NPM taruna', 'terpilih' => old('taruna_id'),
     'opsi' => $taruna->map(fn ($t) => [
         'id' => $t->id, 'nama' => $t->nama, 'sub' => $t->npm,
-        'info' => ['NPM' => $t->npm, 'Kelas' => $t->kelas, 'Tingkat' => 'Tingkat '.$t->tingkat, 'Jenis kelamin' => $t->jenis_kelamin, 'Kamar' => $t->kamar],
+        'info' => ['NPM' => $t->npm, 'Kelas' => $t->kelas, 'Tingkat' => \App\Models\Taruna::labelTingkat($t->tingkat), 'Jenis kelamin' => $t->jenis_kelamin, 'Kamar' => $t->kamar],
     ]),
 ])
 <dl id="info-taruna" class="m-0 grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 body" aria-live="polite"></dl>

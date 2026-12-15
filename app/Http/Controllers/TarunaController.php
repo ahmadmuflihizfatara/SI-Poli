@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\KeluhanPsikologi;
+use App\Models\LogAktivitas;
 use App\Models\Pemeriksaan;
 use App\Models\Taruna;
 use Illuminate\Http\RedirectResponse;
@@ -13,6 +14,8 @@ use Illuminate\View\View;
 /** Data Taruna (khusus admin, route can:admin): taruna yang dipilih di Laporan Kesehatan. */
 class TarunaController extends Controller
 {
+    private const SUMBER_LOG = 'Data Taruna';
+
     public function index(Request $request): View
     {
         $q = $request->validate(['q' => 'nullable|string|max:100'])['q'] ?? null;
@@ -36,13 +39,16 @@ class TarunaController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $taruna = Taruna::create($this->validasi($request));
+        LogAktivitas::catat('Tambah', self::SUMBER_LOG, "Taruna {$taruna->nama} ditambahkan (".Taruna::labelTingkat($taruna->tingkat).').');
 
         return redirect()->route('taruna.index')->with('status', "Taruna {$taruna->nama} berhasil ditambahkan.");
     }
 
     public function update(Request $request, Taruna $taruna): RedirectResponse
     {
-        $taruna->update($this->validasi($request, $taruna));
+        $taruna->fill($this->validasi($request, $taruna));
+        LogAktivitas::catatPerubahan(self::SUMBER_LOG, "Data taruna {$taruna->getOriginal('nama')}", $taruna);
+        $taruna->save();
 
         return back()->with('status', "Data taruna {$taruna->nama} berhasil diubah.");
     }
@@ -59,8 +65,9 @@ class TarunaController extends Controller
         }
 
         $taruna->delete();
+        LogAktivitas::catat('Hapus', self::SUMBER_LOG, "Taruna {$taruna->nama} dihapus.");
 
-        return back()->with('status', "Taruna {$taruna->nama} berhasil dihapus.");
+        return back()->with('popup', ['nada' => 'hapus', 'judul' => 'Data taruna dihapus', 'pesan' => "Taruna {$taruna->nama} berhasil dihapus dari Data Taruna."]);
     }
 
     /** @return array{nama: string, npm: ?string, tingkat: ?string, kelas: ?string, jenis_kelamin: ?string, kamar: ?string} */
@@ -69,7 +76,7 @@ class TarunaController extends Controller
         return $request->validate([
             'nama' => 'required|string|max:150',
             'npm' => ['nullable', 'string', 'max:20', Rule::unique('taruna', 'npm')->ignore($taruna)],
-            'tingkat' => 'nullable|in:I,II,III,IV',
+            'tingkat' => ['nullable', Rule::in(Taruna::TINGKAT)],
             'kelas' => 'nullable|string|max:20',
             'jenis_kelamin' => 'nullable|in:Laki-laki,Perempuan',
             'kamar' => 'nullable|string|max:20',

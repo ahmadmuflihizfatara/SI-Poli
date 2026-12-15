@@ -32,7 +32,7 @@
         const ths = [...document.querySelectorAll('.lk thead th')];
         baris.forEach((tr, i) => tr.dataset.asal = i);
 
-        const romawi = { I: 1, II: 2, III: 3, IV: 4 }, tingkat = { Ringan: 1, Sedang: 2, Berat: 3 };
+        const romawi = { I: 1, II: 2, III: 3, IV: 4, Purna: 5 }, tingkat = { Ringan: 1, Sedang: 2, Berat: 3 };
         // Nilai pembanding sel: data-urut bila ada (sel berisi badge), tanggal d/m/Y → yyyymmdd, tingkat romawi & status → urutan,
         // angka → Number, sisanya teks. Kosong ("-") → null.
         const kunci = (tr, k) => {

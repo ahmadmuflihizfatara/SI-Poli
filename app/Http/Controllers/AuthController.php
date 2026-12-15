@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\LogAktivitas;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -68,7 +69,7 @@ class AuthController extends Controller
             ->with('status', 'Permintaan ubah kata sandi terkirim. Kata sandi baru berlaku setelah disetujui admin.');
     }
 
-    /** Pengaturan: pengguna mengganti kata sandinya sendiri; permintaan lupa kata sandi yang tertunda ikut dibatalkan. */
+    /** Pengaturan: pengguna mengganti kata sandinya sendiri; permintaan lupa kata sandi yang tertunda ikut dibatalkan. Berhasil → dashboard dengan popup. */
     public function ubahSandi(Request $request): RedirectResponse
     {
         $data = $request->validate([
@@ -77,12 +78,18 @@ class AuthController extends Controller
         ], ['current_password.current_password' => 'Kata sandi saat ini salah.', 'password.different' => 'Kata sandi baru harus berbeda dari kata sandi saat ini.'],
             ['current_password' => 'kata sandi saat ini', 'password' => 'kata sandi baru']);
 
-        $request->user()->forceFill([
+        $user = $request->user();
+        $user->forceFill([
             'password' => $data['password'], 'remember_token' => Str::random(60), 'sandi_baru' => null, 'sandi_diminta_at' => null,
             'wajib_ganti_sandi' => false,
         ])->save();
+        LogAktivitas::catat('Edit', 'Pengaturan', "Akun {$user->username} mengubah kata sandinya sendiri.");
 
-        return redirect()->route('pengaturan')->with('status', 'Kata sandi berhasil diubah.');
+        return redirect()->route('dashboard')->with('popup', [
+            'judul' => 'Kata sandi berhasil diubah',
+            'pesan' => 'Gunakan kata sandi baru saat masuk berikutnya. Perangkat lain yang memakai akun ini sudah dikeluarkan.',
+            'tombol' => 'Lanjut ke Dashboard',
+        ]);
     }
 
     /** Konfirmasi ulang kata sandi sebelum aksi admin berisiko tinggi (middleware password.confirm). */

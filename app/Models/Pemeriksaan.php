@@ -7,13 +7,24 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
-#[Fillable(['taruna_id', 'kegiatan_pemeriksaan_id', 'jenis', 'periode', 'sesi', 'tekanan_darah', 'nadi', 'suhu', 'saturasi', 'pernapasan', 'keluhan', 'terapi', 'keterangan'])]
+#[Fillable(['taruna_id', 'kegiatan_pemeriksaan_id', 'jenis', 'periode', 'sesi', 'tekanan_darah', 'nadi', 'suhu', 'saturasi', 'pernapasan', 'keluhan', 'terapi', 'tambahan', 'keterangan'])]
 class Pemeriksaan extends Model
 {
     protected $table = 'pemeriksaan';
 
     /** Kolom yang diisi perawat di tabel input. */
     public const HASIL = ['tekanan_darah', 'nadi', 'suhu', 'saturasi', 'pernapasan', 'keluhan', 'terapi'];
+
+    /** Judul kolom hasil: [judul, rujukan di tabel isian, satuan]. */
+    public const LABEL_HASIL = [
+        'tekanan_darah' => ['Tekanan darah', 'Dewasa: 110–120/70–80 mmHg', 'mmHg'],
+        'nadi' => ['Nadi', 'Dewasa: 60–100 x/menit', 'x/menit'],
+        'suhu' => ['Suhu', 'Dewasa: 36,5–37,5 °C', '°C'],
+        'saturasi' => ['Saturasi', '95–100%', '%'],
+        'pernapasan' => ['Pernapasan', 'Dewasa: 12–20 x/menit', 'x/menit'],
+        'keluhan' => ['Keluhan', null, null],
+        'terapi' => ['Terapi', null, null],
+    ];
 
     /** Baris dianggap "sudah diperiksa" kalau tanda vital + keluhan terisi (sama dengan status di tabel input). */
     public const WAJIB = ['tekanan_darah', 'nadi', 'suhu', 'saturasi', 'pernapasan', 'keluhan'];
@@ -42,6 +53,7 @@ class Pemeriksaan extends Model
             'suhu' => 'decimal:1',
             'saturasi' => 'integer',
             'pernapasan' => 'integer',
+            'tambahan' => 'array',
         ];
     }
 

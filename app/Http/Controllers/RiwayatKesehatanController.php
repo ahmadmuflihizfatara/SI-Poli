@@ -106,7 +106,7 @@ class RiwayatKesehatanController extends Controller
         $filter = $request->validate([
             'cari' => ['nullable', 'string', 'max:100'],
             'tingkat' => ['nullable', 'array'],
-            'tingkat.*' => ['in:I,II,III,IV'],
+            'tingkat.*' => [Rule::in(Taruna::TINGKAT)],
             'status' => ['nullable', 'array'],
             'status.*' => [Rule::in($pilihanStatus)],
             'dari' => ['nullable', 'date'],
@@ -165,7 +165,7 @@ class RiwayatKesehatanController extends Controller
                 'kamar' => $taruna->kamar,
                 'kelas' => $taruna->kelas,
                 'jenis_kelamin' => $taruna->jenis_kelamin,
-                'tingkat' => $taruna->tingkat ? 'Tingkat '.$taruna->tingkat : '-',
+                'tingkat' => Taruna::labelTingkat($taruna->tingkat),
                 'riwayat' => $taruna->keluhan->map(fn (Keluhan $keluhan): array => [
                     'id' => $keluhan->id,
                     'tanggal_lapor' => $keluhan->tanggal_awal->toDateString(),
@@ -214,7 +214,7 @@ class RiwayatKesehatanController extends Controller
                     'kamar' => $taruna->kamar,
                     'kelas' => $taruna->kelas,
                     'jenis_kelamin' => $taruna->jenis_kelamin,
-                    'tingkat' => $taruna->tingkat ? 'Tingkat '.$taruna->tingkat : '-',
+                    'tingkat' => Taruna::labelTingkat($taruna->tingkat),
                     'riwayat' => $keluhans->map(fn (KeluhanPsikologi $keluhan): array => [
                         'tanggal_lapor' => $keluhan->tanggal_awal->toDateString(),
                         'status' => $keluhan->keterangan(),

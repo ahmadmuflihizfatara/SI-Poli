@@ -8,7 +8,6 @@ use App\Http\Controllers\KlbController;
 use App\Http\Controllers\KolaborasiController;
 use App\Http\Controllers\KonselingController;
 use App\Http\Controllers\LogController;
-use App\Http\Controllers\ManajemenBotController;
 use App\Http\Controllers\PegawaiController;
 use App\Http\Controllers\PemeriksaanController;
 use App\Http\Controllers\RiwayatKesehatanController;
@@ -39,7 +38,7 @@ Route::middleware(['auth', 'auth.session', 'cache.headers:no_store;private'])->g
 
     // Dashboard & daftar Laporan Kesehatan dipakai bersama: isinya mengikuti bagian (lihat Controller::bagian)
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-    // Tema disimpan di browser (localStorage); kata sandi diubah lewat form di halaman yang sama
+    // Pengaturan hanya berisi ubah kata sandi
     Route::view('/pengaturan', 'pengaturan.pengaturan')->name('pengaturan');
     Route::put('/pengaturan/kata-sandi', [AuthController::class, 'ubahSandi'])->middleware('throttle:5,1')->name('pengaturan.sandi');
     Route::view('/konfirmasi-kata-sandi', 'auth.konfirmasi-sandi')->name('password.confirm');
@@ -147,18 +146,6 @@ Route::middleware(['auth', 'auth.session', 'cache.headers:no_store;private'])->g
 
     // Khusus admin
     Route::middleware('can:admin')->group(function () {
-        Route::controller(ManajemenBotController::class)->prefix('manajemen-bot')->name('bot.')->group(function () {
-            Route::get('/', 'index')->name('index');
-            Route::post('/template', 'storeTemplate')->name('templates.store');
-            Route::put('/template/{template}', 'updateTemplate')->name('templates.update');
-            Route::delete('/template/{template}', 'destroyTemplate')->name('templates.destroy');
-            Route::post('/pesan', 'storeMessage')->name('messages.store');
-            Route::patch('/pesan/{message}', 'updateMessage')->name('messages.update');
-            Route::post('/pesan/{message}/batal', 'cancelMessage')->name('messages.cancel');
-            Route::post('/pesan/{message}/kirim-sekarang', 'sendMessageNow')->name('messages.send-now');
-            Route::delete('/pesan/{message}', 'destroyMessage')->name('messages.destroy');
-        });
-
         Route::controller(LogController::class)->prefix('log')->name('log.')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('/{log}', 'show')->name('show');

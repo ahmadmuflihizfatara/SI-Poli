@@ -43,17 +43,37 @@ class PemeriksaanController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        // isian tambahan yang dibiarkan kosong diabaikan
+        $request->merge(['tambahan' => array_values(array_filter(array_map(fn ($t) => trim((string) $t), (array) $request->input('tambahan', []))))]);
         $data = $request->validate([
-            'jenis' => 'required|in:MPTB,Samapta',
+            'jenis' => 'required|in:MPTB,Samapta,Lainnya',
             'nama' => 'required|string|max:150',
             'keterangan' => 'nullable|string|max:255',
             'tanggal_mulai' => 'exclude_unless:jenis,MPTB|required|date|before_or_equal:today',
-        ], ['tanggal_mulai.before_or_equal' => 'Tanggal mulai tidak boleh melewati hari ini.'], ['nama' => 'nama pemeriksaan kesehatan', 'tanggal_mulai' => 'tanggal mulai']);
+            // Lainnya: data yang diambil dipilih sendiri (kolom bawaan dan/atau isian tambahan)
+            'standar' => 'exclude_unless:jenis,Lainnya|array|required_without:tambahan',
+            'standar.*' => [Rule::in(Pemeriksaan::HASIL)],
+            'tambahan' => 'exclude_unless:jenis,Lainnya|array|max:10',
+            'tambahan.*' => 'string|max:60|distinct:ignore_case',
+        ], [
+            'tanggal_mulai.before_or_equal' => 'Tanggal mulai tidak boleh melewati hari ini.',
+            'standar.required_without' => 'Pilih minimal satu data yang diambil atau tambahkan isian sendiri.',
+            'tambahan.*.distinct' => 'Nama isian tambahan tidak boleh sama.',
+        ], ['nama' => 'nama pemeriksaan kesehatan', 'tanggal_mulai' => 'tanggal mulai', 'tambahan' => 'isian tambahan', 'tambahan.*' => 'nama isian tambahan']);
 
-        $kegiatan = KegiatanPemeriksaan::create($data + ['tanggal_mulai' => today(), 'created_by' => $request->user()->id]);
-        LogAktivitas::catat('Tambah', "Pemeriksaan {$kegiatan->jenis}", "Pemeriksaan {$kegiatan->nama} ({$kegiatan->labelRentang()}) ditambahkan.");
+        $isian = $data['jenis'] === 'Lainnya'
+            ? ['standar' => array_values(array_intersect(Pemeriksaan::HASIL, $data['standar'] ?? [])), 'tambahan' => $data['tambahan'] ?? []]
+            : null;
+        $kegiatan = KegiatanPemeriksaan::create(array_diff_key($data, array_flip(['standar', 'tambahan']))
+            + ['isian' => $isian, 'tanggal_mulai' => today(), 'created_by' => $request->user()->id]);
+        $diambil = $isian ? ' Data diambil: '.collect($kegiatan->kolomHasil())->map(fn ($k) => Pemeriksaan::LABEL_HASIL[$k][0])->merge($kegiatan->isianTambahan())->implode(', ').'.' : '';
+        LogAktivitas::catat('Tambah', "Pemeriksaan {$kegiatan->jenis}", "Pemeriksaan {$kegiatan->nama} ({$kegiatan->labelRentang()}) ditambahkan.$diambil");
 
-        return redirect()->route('pemeriksaan-kesehatan.show', $kegiatan)->with('status', "Pemeriksaan {$kegiatan->nama} berhasil ditambahkan.");
+        return redirect()->route('pemeriksaan-kesehatan.show', $kegiatan)->with('popup', [
+            'judul' => 'Pemeriksaan dimulai',
+            'pesan' => "Pemeriksaan {$kegiatan->nama} sudah berjalan. Isi hasil tiap taruna di tabel, lalu simpan perubahan.",
+            'tombol' => 'Mulai isi hasil',
+        ]);
     }
 
     /** Setelah selesai hasil pemeriksaan tidak bisa diubah; khusus MPTB bisa dibuka lagi lewat aktifkan(). */
@@ -64,7 +84,10 @@ class PemeriksaanController extends Controller
             LogAktivitas::catat('Edit', "Pemeriksaan {$kegiatan->jenis}", "Pemeriksaan {$kegiatan->nama} dinyatakan selesai ({$kegiatan->labelRentang()}).");
         }
 
-        return redirect()->route('pemeriksaan-kesehatan.show', $kegiatan)->with('status', "Pemeriksaan {$kegiatan->nama} telah selesai.");
+        return redirect()->route('pemeriksaan-kesehatan.show', $kegiatan)->with('popup', [
+            'judul' => 'Pemeriksaan selesai',
+            'pesan' => "Pemeriksaan {$kegiatan->nama} ditutup ({$kegiatan->labelRentang()}). Hasilnya kini hanya bisa dilihat dan diekspor.",
+        ]);
     }
 
     /** Membuka kembali MPTB yang sudah selesai; hasil yang ada tetap tersimpan dan bisa diisi lagi. */
@@ -78,7 +101,11 @@ class PemeriksaanController extends Controller
             LogAktivitas::catat('Edit', "Pemeriksaan {$kegiatan->jenis}", "Pemeriksaan {$kegiatan->nama} ($rentangLama) diaktifkan kembali.");
         }
 
-        return redirect()->route('pemeriksaan-kesehatan.show', $kegiatan)->with('status', "Pemeriksaan {$kegiatan->nama} berhasil diaktifkan kembali.");
+        return redirect()->route('pemeriksaan-kesehatan.show', $kegiatan)->with('popup', [
+            'judul' => 'Pemeriksaan diaktifkan kembali',
+            'pesan' => "Pemeriksaan {$kegiatan->nama} berjalan lagi. Hasil yang sudah ada tetap tersimpan dan bisa dilanjutkan.",
+            'tombol' => 'Lanjut isi hasil',
+        ]);
     }
 
     /** Hanya kegiatan yang sudah selesai yang bisa dihapus; seluruh hasilnya ikut terhapus (cascade), log tetap ada. */
@@ -89,12 +116,14 @@ class PemeriksaanController extends Controller
         }
 
         DB::transaction(function () use ($kegiatan): void {
-            // ponytail: aksi 'Edit' karena enum log hanya Tambah/Edit; tambah 'Hapus' lewat migrasi bila perlu filter sendiri.
-            LogAktivitas::catat('Edit', "Pemeriksaan {$kegiatan->jenis}", "Pemeriksaan {$kegiatan->nama} ({$kegiatan->labelRentang()}) dihapus beserta {$kegiatan->pemeriksaan()->count()} hasil.");
+            LogAktivitas::catat('Hapus', "Pemeriksaan {$kegiatan->jenis}", "Pemeriksaan {$kegiatan->nama} ({$kegiatan->labelRentang()}) dihapus beserta {$kegiatan->pemeriksaan()->count()} hasil.");
             $kegiatan->delete();
         });
 
-        return redirect()->route('pemeriksaan-kesehatan.index')->with('status', "Pemeriksaan {$kegiatan->nama} berhasil dihapus.");
+        return redirect()->route('pemeriksaan-kesehatan.index')->with('popup', [
+            'nada' => 'hapus', 'judul' => 'Pemeriksaan dihapus',
+            'pesan' => "Pemeriksaan {$kegiatan->nama} beserta seluruh hasilnya sudah dihapus. Catatan di log sistem tetap tersimpan.",
+        ]);
     }
 
     /** Semua hasil pemeriksaan satu taruna dalam satu kegiatan (MPTB: per sesi, terbaru di atas). */
@@ -114,8 +143,9 @@ class PemeriksaanController extends Controller
     {
         $this->pastikanBisaDilihat($request, $kegiatan);
 
-        if ($kegiatan->jenis === 'Samapta') {
-            $taruna = $this->baris($this->taruna('Samapta'), $kegiatan, '', '');
+        // Samapta & Lainnya: satu kali periksa per kegiatan (tabel yang sama; kolom Lainnya sesuai data yang dipilih)
+        if ($kegiatan->jenis !== 'MPTB') {
+            $taruna = $this->baris($this->taruna($kegiatan->jenis), $kegiatan, '', '');
 
             return view('pemeriksaan-kesehatan.samapta', [
                 'kegiatan' => $kegiatan,
@@ -170,7 +200,12 @@ class PemeriksaanController extends Controller
                 ['Jenis', $kegiatan->jenis],
                 ['Periode', $kegiatan->jenis === 'MPTB' ? $data['tanggal'].' - Sesi '.$data['sesi'] : $kegiatan->labelRentang()],
                 [],
-                ['Nama', 'Tekanan darah (mmHg)', 'Nadi (x/menit)', 'Suhu (°C)', 'Saturasi (%)', 'Pernapasan (x/menit)', 'Keluhan', 'Terapi', 'Tanda tangan dokter penanggung jawab'],
+                [
+                    'Nama',
+                    ...array_map(fn ($k) => Pemeriksaan::LABEL_HASIL[$k][0].(Pemeriksaan::LABEL_HASIL[$k][2] ? ' ('.Pemeriksaan::LABEL_HASIL[$k][2].')' : ''), $kegiatan->kolomHasil()),
+                    ...$kegiatan->isianTambahan(),
+                    'Tanda tangan dokter penanggung jawab',
+                ],
             ];
 
             foreach ($metadata as $baris) {
@@ -183,13 +218,8 @@ class PemeriksaanController extends Controller
                 $hasil = $baris['hasil'];
                 $kolom = [
                     $baris['taruna']->nama,
-                    $hasil?->tekanan_darah,
-                    $hasil?->nadi,
-                    $hasil?->suhu,
-                    $hasil?->saturasi,
-                    $hasil?->pernapasan,
-                    $hasil?->keluhan,
-                    $hasil?->terapi,
+                    ...array_map(fn ($k) => $hasil?->$k, $kegiatan->kolomHasil()),
+                    ...array_map(fn ($label) => $hasil?->tambahan[$label] ?? null, $kegiatan->isianTambahan()),
                     '',
                 ];
 
@@ -208,7 +238,7 @@ class PemeriksaanController extends Controller
             return back()->withErrors(['kegiatan' => 'Pemeriksaan ini sudah selesai, hasilnya tidak bisa diubah lagi.']);
         }
 
-        if ($kegiatan->jenis === 'Samapta') {
+        if ($kegiatan->jenis !== 'MPTB') {
             $hasil = $this->simpanHasil($request, $kegiatan, '', '');
 
             return redirect()->route('pemeriksaan-kesehatan.show', $kegiatan)
@@ -231,10 +261,11 @@ class PemeriksaanController extends Controller
         abort_if($kegiatan->selesai() && $request->user()->cannot('riwayat-pemeriksaan'), 404);
     }
 
-    /** MPTB = masa pengenalan taruna baru, jadi hanya tingkat I. */
+    /** MPTB = masa pengenalan taruna baru, jadi hanya tingkat I; taruna purna (sudah lulus) tidak ikut pemeriksaan. */
     private function taruna(string $jenis): Collection
     {
         return Taruna::query()
+            ->where(fn ($q) => $q->whereNull('tingkat')->orWhere('tingkat', '!=', 'Purna'))
             ->when($jenis === 'MPTB', fn ($q) => $q->where('tingkat', 'I'))
             ->orderBy('tingkat')->orderBy('nama')
             ->get();
@@ -265,7 +296,9 @@ class PemeriksaanController extends Controller
             'info' => $t->only('npm', 'kelas', 'kamar', 'jenis_kelamin'),
             'keluhan_sebelumnya' => $sebelumnya->get($t->id)?->keluhan ?: '-',
             'terapi_sebelumnya' => $sebelumnya->get($t->id)?->terapi ?: '-',
-            'hasil' => collect(Pemeriksaan::HASIL)->mapWithKeys(fn ($k) => [$k => (string) $hasil->get($t->id)?->$k])->all(),
+            'hasil' => collect(Pemeriksaan::HASIL)->mapWithKeys(fn ($k) => [$k => (string) $hasil->get($t->id)?->$k])->all()
+                // isian tambahan (Lainnya) per urutan label, sama dengan nama isian data[id][tambahan][urutan]
+                + ['tambahan' => array_map(fn ($label) => (string) ($hasil->get($t->id)?->tambahan[$label] ?? ''), $kegiatan->isianTambahan())],
         ]);
     }
 
@@ -314,6 +347,17 @@ class PemeriksaanController extends Controller
     {
         $jenis = $kegiatan->jenis;
         $taruna = $this->taruna($jenis)->keyBy('id');
+        $kolom = $kegiatan->kolomHasil();
+        $tambahan = $kegiatan->isianTambahan();
+        $aturan = [
+            'tekanan_darah' => 'nullable|string|max:20',
+            'nadi' => 'nullable|integer|between:0,300',
+            'suhu' => 'nullable|numeric|between:30,45',
+            'saturasi' => 'nullable|integer|between:50,100',
+            'pernapasan' => 'nullable|integer|between:0,100',
+            'keluhan' => 'nullable|string|max:255',
+            'terapi' => 'nullable|string|max:255',
+        ];
 
         // "37,5" dari keyboard Indonesia diterima sebagai 37.5
         $request->merge(['data' => array_map(
@@ -321,38 +365,45 @@ class PemeriksaanController extends Controller
             (array) $request->input('data', []),
         )]);
 
-        $data = $request->validate([
-            'data' => 'array',
-            'data.*.tekanan_darah' => 'nullable|string|max:20',
-            'data.*.nadi' => 'nullable|integer|between:0,300',
-            'data.*.suhu' => 'nullable|numeric|between:30,45',
-            'data.*.saturasi' => 'nullable|integer|between:50,100',
-            'data.*.pernapasan' => 'nullable|integer|between:0,100',
-            'data.*.keluhan' => 'nullable|string|max:255',
-            'data.*.terapi' => 'nullable|string|max:255',
-        ], [], $taruna->flatMap(fn ($t) => collect(Pemeriksaan::HASIL)
-            ->mapWithKeys(fn ($k) => ["data.{$t->id}.$k" => str_replace('_', ' ', $k).' '.$t->nama]))->all()
+        $data = $request->validate(
+            ['data' => 'array']
+            + collect($kolom)->mapWithKeys(fn ($k) => ["data.*.$k" => $aturan[$k]])->all()
+            + ($tambahan ? ['data.*.tambahan' => 'array', 'data.*.tambahan.*' => 'nullable|string|max:255'] : []),
+            [],
+            $taruna->flatMap(fn ($t) => collect($kolom)->mapWithKeys(fn ($k) => ["data.{$t->id}.$k" => str_replace('_', ' ', $k).' '.$t->nama])
+                ->merge(collect($tambahan)->mapWithKeys(fn ($label, $i) => ["data.{$t->id}.tambahan.$i" => "$label {$t->nama}"])))->all()
         )['data'] ?? [];
 
         $jumlah = 0;
         // pengisian bersama: akun lain di halaman ini diberi tahu bahwa isiannya sudah tersimpan
         Kolaborasi::catatSimpan($request->input('_kolab'), $request->user());
-        DB::transaction(function () use ($data, $taruna, $kegiatan, $jenis, $periode, $sesi, &$jumlah) {
+        // nilai per isian untuk log: kolom bawaan (label "tekanan darah") lalu isian tambahan (label buatan pembuat kegiatan)
+        $rata = fn (array $nilai) => collect($nilai)->except('tambahan')->mapWithKeys(fn ($v, $k) => [str_replace('_', ' ', $k) => $v])->all() + (array) ($nilai['tambahan'] ?? []);
+        DB::transaction(function () use ($data, $taruna, $kegiatan, $jenis, $periode, $sesi, $kolom, $tambahan, $rata, &$jumlah) {
             // Id taruna di luar daftar jenis ini (mis. tingkat II di MPTB) diabaikan.
             foreach (array_intersect_key($data, $taruna->all()) as $id => $baris) {
-                $isi = array_intersect_key((array) $baris, array_flip(Pemeriksaan::HASIL)) + array_fill_keys(Pemeriksaan::HASIL, null);
-                $p = Pemeriksaan::firstOrNew(['taruna_id' => $id, 'kegiatan_pemeriksaan_id' => $kegiatan->id, 'periode' => $periode, 'sesi' => $sesi])
-                    ->fill($isi + ['jenis' => $jenis])->setRelation('kegiatan', $kegiatan);
+                $isi = array_intersect_key((array) $baris, array_flip($kolom)) + array_fill_keys($kolom, null);
+                if ($tambahan) {
+                    // disimpan per label; isian kosong tidak ikut disimpan
+                    $nilai = (array) ($baris['tambahan'] ?? []);
+                    $isi['tambahan'] = array_filter(array_combine($tambahan, array_map(fn ($i) => $nilai[$i] ?? null, array_keys($tambahan))), fn ($v) => $v !== null) ?: null;
+                }
+                $p = Pemeriksaan::firstOrNew(['taruna_id' => $id, 'kegiatan_pemeriksaan_id' => $kegiatan->id, 'periode' => $periode, 'sesi' => $sesi]);
+                $sebelum = $rata(collect(array_keys($isi))->mapWithKeys(fn ($k) => [$k => $p->getOriginal($k)])->all());
+                $p->fill($isi + ['jenis' => $jenis])->setRelation('kegiatan', $kegiatan);
                 $baru = ! $p->exists;
 
                 // Baris kosong yang belum pernah disimpan tidak perlu dibuat.
-                if ($baru ? ! array_filter($isi, fn ($v) => $v !== null) : ! $p->isDirty(Pemeriksaan::HASIL)) {
+                if ($baru ? ! array_filter($isi, fn ($v) => $v !== null) : ! $p->isDirty(array_keys($isi))) {
                     continue;
                 }
-                $label = fn ($k) => str_replace('_', ' ', $k);
+                // nilai baru apa adanya dari isian (mis. suhu "38", bukan "38.0")
+                $sesudah = $rata(array_intersect_key($p->getAttributes(), array_flip($kolom)) + ['tambahan' => $p->tambahan]);
+                $semua = array_unique([...array_keys($rata(array_fill_keys($kolom, null))), ...$tambahan]);
                 $rincian = $baru
-                    ? 'ditambahkan: '.collect($isi)->map(fn ($v, $k) => $label($k).' '.($v ?? '-'))->implode(', ')
-                    : 'diubah: '.collect($p->getDirty())->map(fn ($v, $k) => $label($k).' dari '.($p->getOriginal($k) ?? '-').' menjadi '.($v ?? '-'))->implode(', ');
+                    ? 'ditambahkan: '.collect($semua)->map(fn ($k) => $k.' '.($sesudah[$k] ?? '-'))->implode(', ')
+                    : 'diubah: '.collect($semua)->filter(fn ($k) => (string) ($sebelum[$k] ?? '') !== (string) ($sesudah[$k] ?? ''))
+                        ->map(fn ($k) => $k.' dari '.($sebelum[$k] ?? '-').' menjadi '.($sesudah[$k] ?? '-'))->implode(', ');
                 $p->save();
 
                 LogAktivitas::catat($baru ? 'Tambah' : 'Edit', "Pemeriksaan $jenis",

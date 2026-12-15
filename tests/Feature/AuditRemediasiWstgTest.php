@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Vite;
 use Tests\TestCase;
 
 /**
@@ -65,6 +66,24 @@ class AuditRemediasiWstgTest extends TestCase
         $this->actingAs($admin)->get('/data-pegawai?q[]=abc')->assertRedirect();
         $this->actingAs($admin)->get('/manajemen-akun?q[]=abc')->assertRedirect();
         $this->actingAs($admin)->get('/log?waktu[]=hari-ini')->assertRedirect();
+    }
+
+    public function test_csp_hanya_mengizinkan_dev_server_vite_di_lingkungan_lokal(): void
+    {
+        $berkasHot = tempnam(sys_get_temp_dir(), 'hot');
+        file_put_contents($berkasHot, 'http://127.0.0.1:5173');
+        Vite::useHotFile($berkasHot);
+
+        $this->assertStringNotContainsString('5173', $this->get(route('login'))->headers->get('Content-Security-Policy'));
+
+        $this->app['env'] = 'local';
+
+        $this->assertStringContainsString(
+            "style-src 'self' http://127.0.0.1:5173",
+            $this->get(route('login'))->headers->get('Content-Security-Policy'),
+        );
+
+        unlink($berkasHot);
     }
 
     public function test_host_header_asing_ditolak_dengan_http_400(): void

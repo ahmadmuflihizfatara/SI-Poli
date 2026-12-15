@@ -65,7 +65,7 @@
         .lk-pop__blok + .lk-pop__blok { padding-top: .875rem; border-top: 1px solid var(--border); }
         .lk-pop__blokkepala { display: flex; align-items: center; gap: .625rem; }
         .lk-pop__blokkepala .pl-badge::before { display: none; } /* badge tingkat keparahan: warna latar = tingkat, tanpa titik */
-        .lk-pop__blokkepala .pl-badge { padding: .3125rem .75rem; background: var(--w, var(--cloud)); color: #fff; font: 700 max(13px, .8125rem)/1.2 var(--font-sans); letter-spacing: .01em; }
+        .lk-pop__blokkepala .pl-badge { padding: .3125rem .75rem; background: var(--w, var(--cloud)); color: var(--wt, #fff); font: 700 max(13px, .8125rem)/1.2 var(--font-sans); letter-spacing: .01em; }
         .lk-pop__blokkepala small { color: var(--text-muted); font: 500 max(12px, .75rem)/1.3 var(--font-sans); }
         .lk-pop__aksi { display: flex; gap: .5rem; }
         .lk-pop__aksi > * { flex: 1; justify-content: center; }
@@ -95,9 +95,9 @@
             'Isolasi mandiri' => ['m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25', 'var(--tertiary-500)'],
         ];
         // warna lencana di popup: warna tingkat sakit versi lebih gelap agar teks putih terbaca (kontras ≥ 5:1)
-        $warnaLencana = ['Ringan' => '#2f7366', 'Sedang' => '#8f6212', 'Berat' => '#b4492a'];
+        $warnaLencana = ['Ringan' => '#2f7366', 'Sedang' => '#f4cf57', 'Berat' => '#b4492a'];
         // warna tingkat sakit = warna Ringan/Sedang/Berat di dashboard
-        $warnaStatus = ['Ringan' => '#6fa89d', 'Sedang' => '#c88a1e', 'Berat' => '#d8693f'];
+        $warnaStatus = ['Ringan' => '#6fa89d', 'Sedang' => '#f4cf57', 'Berat' => '#d8693f'];
         // [judul, lebar kolom (px desain / 16), rata tengah]
         $kolom = [
             ['Nama', 8, false], ['NPM', 5.25, true], ['Tingkat', 5.5, true],
@@ -126,7 +126,7 @@
             @include('partials.saring', ['kunci' => 'status', 'label' => 'Status', 'opsi' => ['ringan' => 'Ringan', 'sedang' => 'Sedang', 'berat' => 'Berat'],
                 'warna' => ['ringan' => $warnaStatus['Ringan'], 'sedang' => $warnaStatus['Sedang'], 'berat' => $warnaStatus['Berat']]])
             @include('partials.saring', ['kunci' => 'pemulihan', 'label' => 'Pemulihan', 'opsi' => ['dalam perawatan' => 'Dalam perawatan', 'isolasi mandiri' => 'Isolasi mandiri', 'sembuh' => 'Sembuh']])
-            @include('partials.saring', ['kunci' => 'tingkat', 'label' => 'Tingkat', 'opsi' => ['I' => 'Tingkat I', 'II' => 'Tingkat II', 'III' => 'Tingkat III', 'IV' => 'Tingkat IV']])
+            @include('partials.saring', ['kunci' => 'tingkat', 'label' => 'Tingkat', 'opsi' => ['I' => 'Tingkat I', 'II' => 'Tingkat II', 'III' => 'Tingkat III', 'IV' => 'Tingkat IV', 'Purna' => 'Purna']])
             @include('partials.saring', ['kunci' => 'kontrol', 'label' => 'Kontrol', 'opsi' => ['terlambat' => 'Terlambat', 'hari-ini' => 'Hari ini', 'mendatang' => 'Akan datang', 'tanpa' => 'Tanpa jadwal']])
             <button type="button" id="reset-saring" class="pl-btn pl-btn-ghost lk-tombol-bar" disabled>
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
@@ -313,6 +313,7 @@
             const isiBlok = (el, d) => {
                 el.querySelectorAll('[data-isi]').forEach((e) => { e.textContent = d[e.dataset.isi] ?? '-'; });
                 el.querySelector('[data-isi="status"]').style.setProperty('--w', d.warnaStatus);
+                el.querySelector('[data-isi="status"]').style.setProperty('--wt', d.warnaStatus === '#f4cf57' ? '#232620' : '#fff');
                 // badge sama dengan di tabel: ikon (jam = terlambat, kalender = hari ini), tanpa titik
                 const telat = el.querySelector('[data-isi="telat"]');
                 const terlambat = Boolean(d.telat) && d.telat !== 'Hari ini';

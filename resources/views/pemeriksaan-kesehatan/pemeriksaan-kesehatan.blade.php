@@ -12,7 +12,12 @@
         .pk-jenis { font-weight: 600; }
         .pk-jenis::before { display: none; }
         .pk-jenis--MPTB { background: var(--primary-700); color: #fff; padding-left: .75rem; }
-        .pk-jenis--Samapta { background: var(--tertiary-500); color: #fff; padding-left: .75rem; }
+        .pk-jenis--Samapta { background: var(--tertiary-500); color: var(--neutral-900); padding-left: .75rem; }
+        .pk-jenis--Lainnya { background: var(--secondary-500); color: #fff; padding-left: .75rem; }
+        /* Isian tambahan buatan sendiri (Lainnya): satu baris per isian, tombol hapus di kanan */
+        .pk-tambahan { display: flex; gap: .5rem; align-items: center; animation: pk-muncul .2s ease; }
+        .pk-tambahan .pl-input { flex: 1; min-width: 0; }
+        @keyframes pk-muncul { from { opacity: 0; transform: translateY(-.25rem); } }
     </style>
 </head>
 <body class="overflow-x-hidden">
@@ -37,8 +42,8 @@
                 'icon' => 'M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11',
             ],
             'Lainnya' => [
-                'desk' => 'Pemeriksaan Khusus / Fleksibel',
-                'bisa' => false, // menyusul
+                'desk' => 'Pemeriksaan khusus, pilih sendiri data yang diambil',
+                'bisa' => true,
                 'badge' => 'pl-badge-accent', 'latar' => 'var(--secondary-500)',
                 'icon' => 'M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25ZM6.75 12h.008v.008H6.75V12Zm0 3h.008v.008H6.75V15Zm0 3h.008v.008H6.75V18Z',
             ],
@@ -153,6 +158,32 @@
                         <label class="pl-field-label" for="keterangan">Keterangan <span class="text-muted">(opsional)</span></label>
                         <input class="pl-input" id="keterangan" name="keterangan" value="{{ old('keterangan') }}" maxlength="255">
                     </div>
+                    {{-- Khusus Lainnya: data yang diambil = kolom bawaan yang dicentang + isian tambahan buatan sendiri --}}
+                    <fieldset class="pl-field pl-field--wide" data-khusus-lainnya>
+                        <legend class="pl-field-label mb-2">Data yang diambil</legend>
+                        <div class="pl-options">
+                            @foreach (\App\Models\Pemeriksaan::LABEL_HASIL as $kunciHasil => [$judulHasil])
+                                <label class="pl-option"><input type="checkbox" name="standar[]" value="{{ $kunciHasil }}" @checked(in_array($kunciHasil, old('standar', []), true))>{{ $judulHasil }}</label>
+                            @endforeach
+                        </div>
+                    </fieldset>
+                    <fieldset class="pl-field pl-field--wide" data-khusus-lainnya>
+                        <legend class="pl-field-label mb-2">Isian tambahan <span class="text-muted">(opsional, maks. 10)</span></legend>
+                        <div class="flex flex-col gap-2" data-daftar-tambahan>
+                            @foreach (old('tambahan') ?: [''] as $isianTambahan)
+                                <div class="pk-tambahan">
+                                    <input class="pl-input" name="tambahan[]" value="{{ $isianTambahan }}" maxlength="60" placeholder="Contoh: Berat badan (kg)" aria-label="Nama isian tambahan">
+                                    <button type="button" class="pl-icon-btn flex-none" data-hapus-tambahan aria-label="Hapus isian tambahan">
+                                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6l12 12"/></svg>
+                                    </button>
+                                </div>
+                            @endforeach
+                        </div>
+                        <button type="button" class="pl-btn pl-btn-ghost self-start mt-2" data-tambah-isian>
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                            Tambah isian
+                        </button>
+                    </fieldset>
                 </div>
                 <div class="pl-dialog__actions">
                     <button type="button" class="pl-btn pl-btn-ghost" data-tutup>Batal</button>
@@ -164,7 +195,9 @@
         <script>
             (() => {
                 const dialog = document.getElementById('dialog-tambah'), form = dialog.querySelector('form');
-                const contoh = { MPTB: 'Contoh: MPTB Angkatan 2026', Samapta: 'Contoh: Samapta I Semester Ganjil 2026/2027' };
+                const contoh = { MPTB: 'Contoh: MPTB Angkatan 2026', Samapta: 'Contoh: Samapta I Semester Ganjil 2026/2027', Lainnya: 'Contoh: Pemeriksaan Berat Badan Semester Genap' };
+                const daftarTambahan = dialog.querySelector('[data-daftar-tambahan]'), barisTambahan = daftarTambahan.firstElementChild.cloneNode(true);
+                const centang = [...form.querySelectorAll('[name="standar[]"]')];
                 const buka = (jenis) => {
                     form.jenis.value = jenis;
                     dialog.querySelector('[data-jenis]').textContent = jenis;
@@ -173,8 +206,33 @@
                     form.tanggal_mulai.disabled = !mptb; // Samapta selalu mulai hari ini
                     dialog.querySelector('[data-khusus-mptb]').style.display = mptb ? '' : 'none';
                     dialog.querySelector('[data-mulai]').textContent = mptb ? 'pada tanggal mulai' : 'hari ini';
+                    // isian khusus Lainnya dimatikan untuk jenis lain supaya tidak ikut terkirim
+                    dialog.querySelectorAll('[data-khusus-lainnya]').forEach((el) => {
+                        el.style.display = jenis === 'Lainnya' ? '' : 'none';
+                        el.querySelectorAll('input').forEach((isian) => { isian.disabled = jenis !== 'Lainnya'; });
+                    });
                     dialog.showModal();
                 };
+                dialog.querySelector('[data-tambah-isian]').addEventListener('click', () => {
+                    if (daftarTambahan.children.length >= 10) { return; }
+                    const baris = barisTambahan.cloneNode(true);
+                    baris.querySelector('input').value = '';
+                    daftarTambahan.append(baris);
+                    baris.querySelector('input').focus();
+                });
+                // baris terakhir tidak dihapus, cukup dikosongkan
+                daftarTambahan.addEventListener('click', (e) => {
+                    const baris = e.target.closest('[data-hapus-tambahan]')?.closest('.pk-tambahan');
+                    if (!baris) { return; }
+                    if (daftarTambahan.children.length > 1) { baris.remove(); } else { baris.querySelector('input').value = ''; }
+                });
+                // Lainnya: minimal satu data dicentang atau satu isian tambahan diisi (server memeriksa hal yang sama)
+                const periksaPilihan = () => {
+                    const ada = centang.some((c) => c.checked) || [...daftarTambahan.querySelectorAll('input')].some((i) => i.value.trim());
+                    centang[0].setCustomValidity(form.jenis.value !== 'Lainnya' || ada ? '' : 'Pilih minimal satu data yang diambil atau tambahkan isian sendiri.');
+                };
+                form.addEventListener('input', periksaPilihan);
+                form.addEventListener('submit', (e) => { periksaPilihan(); if (!form.checkValidity()) { e.preventDefault(); form.reportValidity(); } });
                 document.querySelectorAll('[data-tambah]').forEach((btn) => btn.addEventListener('click', () => {
                     if (form.jenis.value !== btn.dataset.tambah) { form.reset(); } // ganti jenis: isian sebelumnya tidak terbawa
                     dialog.querySelector('[role="alert"]')?.remove();

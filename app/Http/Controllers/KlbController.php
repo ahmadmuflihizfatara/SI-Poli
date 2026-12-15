@@ -42,7 +42,11 @@ class KlbController extends Controller
         $klb = KejadianLuarBiasa::create($data + ['created_by' => $request->user()->id]);
         LogAktivitas::catat('Tambah', self::SUMBER_LOG, "Kejadian luar biasa {$klb->nama} ditambahkan: {$klb->deskripsi}");
 
-        return redirect()->route('klb.show', $klb)->with('status', 'Kejadian luar biasa berhasil ditambahkan.');
+        return redirect()->route('klb.show', $klb)->with('popup', [
+            'judul' => 'Kejadian luar biasa dibuat',
+            'pesan' => "{$klb->nama} sudah tercatat. Tambahkan keluhan taruna yang terdampak dari halaman ini.",
+            'tombol' => 'Lanjut catat keluhan',
+        ]);
     }
 
     public function show(KejadianLuarBiasa $klb): View
@@ -59,7 +63,10 @@ class KlbController extends Controller
             LogAktivitas::catat('Edit', self::SUMBER_LOG, "Kejadian luar biasa {$klb->nama} dinyatakan selesai.");
         }
 
-        return back()->with('status', 'Kejadian luar biasa dinyatakan selesai.');
+        return back()->with('popup', [
+            'judul' => 'Kejadian luar biasa selesai',
+            'pesan' => "{$klb->nama} dinyatakan selesai. Data keluhan dan kontrolnya tetap tersimpan untuk dilihat.",
+        ]);
     }
 
     /** Formulir sama dengan Tambahkan Keluhan Baru di Laporan Kesehatan, tanpa tingkat keparahan. */

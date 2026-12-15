@@ -16,7 +16,7 @@
         .ik-tanda { display: inline-flex; align-items: center; gap: .375rem; padding: .3125rem .75rem .3125rem .625rem; border-radius: var(--radius-full); font: 600 max(14px, .875rem)/1.1 var(--font-sans); white-space: nowrap; }
         .ik-tanda svg { width: 1rem; height: 1rem; flex: none; }
         .ik-tanda--ringan { background: #146b5f; color: #fff; }
-        .ik-tanda--sedang { background: #e3a531; color: #232620; }
+        .ik-tanda--sedang { background: #f4cf57; color: #232620; }
         .ik-tanda--berat { background: #b42318; color: #fff; }
         .ik-tanda--rawat { background: #b4492a; color: #fff; }
         .ik-row { align-items: stretch; }

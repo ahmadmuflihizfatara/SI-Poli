@@ -13,7 +13,7 @@
         th { background: #146b5f; color: #fff; }
         th.c, td.c { text-align: center; }
         td.danger { color: #8a3620; font-weight: bold; }
-        td.warning { color: #7a5308; font-weight: bold; }
+        td.warning { color: #6b5400; font-weight: bold; }
         td.tanda-tangan { min-width: 90px; }
         .ttd { margin: 24px 0 0 auto; width: 220px; text-align: center; }
         .ttd .ruang { height: 45px; }
@@ -35,13 +35,13 @@
         <thead>
             <tr>
                 <th style="width: 14%">Nama</th>
-                <th class="c" style="width: 9%">Tekanan darah<br>mmHg</th>
-                <th class="c" style="width: 6%">Nadi<br>x/menit</th>
-                <th class="c" style="width: 6%">Suhu<br>°C</th>
-                <th class="c" style="width: 6%">Saturasi<br>%</th>
-                <th class="c" style="width: 7%">Pernapasan<br>x/menit</th>
-                <th style="width: 17%">Keluhan</th>
-                <th style="width: 17%">Terapi</th>
+                @foreach ($kegiatan->kolomHasil() as $k)
+                    @php [$judulKolom, , $satuan] = \App\Models\Pemeriksaan::LABEL_HASIL[$k]; @endphp
+                    <th @class(['c' => $satuan])>{{ $judulKolom }}@if ($satuan)<br>{{ $satuan }}@endif</th>
+                @endforeach
+                @foreach ($kegiatan->isianTambahan() as $label)
+                    <th>{{ $label }}</th>
+                @endforeach
                 <th style="width: 18%">Tanda tangan dokter penanggung jawab</th>
             </tr>
         </thead>
@@ -50,13 +50,17 @@
                 @php $hasil = $barisTaruna['hasil']; @endphp
                 <tr>
                     <td>{{ $barisTaruna['taruna']->nama }}</td>
-                    <td @class(['c', 'danger' => \App\Models\Pemeriksaan::statusVital('tekanan_darah', $hasil?->tekanan_darah) === 'danger', 'warning' => \App\Models\Pemeriksaan::statusVital('tekanan_darah', $hasil?->tekanan_darah) === 'warning'])>{{ $hasil?->tekanan_darah ?? '-' }}</td>
-                    <td @class(['c', 'danger' => \App\Models\Pemeriksaan::statusVital('nadi', $hasil?->nadi) === 'danger'])>{{ $hasil?->nadi ?? '-' }}</td>
-                    <td @class(['c', 'danger' => \App\Models\Pemeriksaan::statusVital('suhu', $hasil?->suhu) === 'danger', 'warning' => \App\Models\Pemeriksaan::statusVital('suhu', $hasil?->suhu) === 'warning'])>{{ $hasil?->suhu !== null ? str_replace('.', ',', $hasil->suhu) : '-' }}</td>
-                    <td @class(['c', 'danger' => \App\Models\Pemeriksaan::statusVital('saturasi', $hasil?->saturasi) === 'danger', 'warning' => \App\Models\Pemeriksaan::statusVital('saturasi', $hasil?->saturasi) === 'warning'])>{{ $hasil?->saturasi ?? '-' }}</td>
-                    <td @class(['c', 'danger' => \App\Models\Pemeriksaan::statusVital('pernapasan', $hasil?->pernapasan) === 'danger'])>{{ $hasil?->pernapasan ?? '-' }}</td>
-                    <td>{{ $hasil?->keluhan ?: '-' }}</td>
-                    <td>{{ $hasil?->terapi ?: '-' }}</td>
+                    @foreach ($kegiatan->kolomHasil() as $k)
+                        @if (isset(\App\Models\Pemeriksaan::RUJUKAN_VITAL[$k]))
+                            @php $statusVital = \App\Models\Pemeriksaan::statusVital($k, $hasil?->$k); @endphp
+                            <td @class(['c', 'danger' => $statusVital === 'danger', 'warning' => $statusVital === 'warning'])>{{ $hasil?->$k !== null ? str_replace('.', ',', $hasil->$k) : '-' }}</td>
+                        @else
+                            <td>{{ $hasil?->$k ?: '-' }}</td>
+                        @endif
+                    @endforeach
+                    @foreach ($kegiatan->isianTambahan() as $label)
+                        <td>{{ $hasil?->tambahan[$label] ?? '-' }}</td>
+                    @endforeach
                     <td class="tanda-tangan">&nbsp;</td>
                 </tr>
             @endforeach

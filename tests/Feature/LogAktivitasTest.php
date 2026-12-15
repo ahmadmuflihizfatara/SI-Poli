@@ -48,9 +48,9 @@ class LogAktivitasTest extends TestCase
 
         $this->actingAs($admin)->get(route('dashboard'))->assertSee('Log Sistem');
         $this->get(route('log.index'))->assertOk()->assertSee($taruna->nama)->assertSee('Perawat');
-        $this->get(route('log.index', ['aksi' => 'Tambah']))->assertOk()->assertDontSee('menjadi Sembuh');
+        $this->get(route('log.index', ['aksi' => ['Tambah']]))->assertOk()->assertDontSee('menjadi Sembuh');
         $this->get(route('log.show', LogAktivitas::first()))->assertOk()->assertSee('Lihat laporan kesehatan')
             ->assertSee(route('laporan-kesehatan.show', $keluhan));
-        $this->get(route('log.index', ['pengguna' => 'admin']))->assertOk()->assertSee('Tidak ada log yang cocok');
+        $this->get(route('log.index', ['pengguna' => ['admin']]))->assertOk()->assertSee('Tidak ada log yang cocok');
     }
 }

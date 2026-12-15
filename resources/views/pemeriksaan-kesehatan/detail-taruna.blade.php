@@ -1,4 +1,4 @@
-{{-- pemeriksaan-kesehatan/detail-taruna.blade.php — semua hasil pemeriksaan satu taruna dalam satu kegiatan MPTB/Samapta --}}
+{{-- pemeriksaan-kesehatan/detail-taruna.blade.php — semua hasil pemeriksaan satu taruna dalam satu kegiatan MPTB/Samapta/Lainnya --}}
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -20,7 +20,10 @@
     @php
         $inisial = collect(explode(' ', $taruna->nama))->map(fn ($w) => mb_substr($w, 0, 1))->take(2)->implode('');
         $mptb = $kegiatan->jenis === 'MPTB';
-        $diperiksa = $hasil->filter(fn ($p) => collect(\App\Models\Pemeriksaan::WAJIB)->every(fn ($k) => $p->$k !== null));
+        $diperiksa = $hasil->filter(fn ($p) => $kegiatan->sudahDiperiksa($p));
+        $kolom = $kegiatan->kolomHasil();
+        $tambahan = $kegiatan->isianTambahan();
+        $lebar = ['tekanan_darah' => 7, 'nadi' => 5.5, 'suhu' => 5.5, 'saturasi' => 5.5, 'pernapasan' => 7];
     @endphp
 
     <main class="pl-main">
@@ -63,13 +66,13 @@
                             <th style="width:12rem">Tanggal</th>
                             <th style="width:6rem">Sesi</th>
                         @endif
-                        <th style="width:7rem">Tekanan darah<small>mmHg</small></th>
-                        <th style="width:5.5rem">Nadi<small>x/menit</small></th>
-                        <th style="width:5.5rem">Suhu<small>°C</small></th>
-                        <th style="width:5.5rem">Saturasi<small>%</small></th>
-                        <th style="width:7rem">Pernapasan<small>x/menit</small></th>
-                        <th style="width:14rem">Keluhan</th>
-                        <th style="width:14rem">Terapi</th>
+                        @foreach ($kolom as $k)
+                            @php [$judulKolom, , $satuan] = \App\Models\Pemeriksaan::LABEL_HASIL[$k]; @endphp
+                            <th style="width:{{ $lebar[$k] ?? 14 }}rem">{{ $judulKolom }}@if ($satuan)<small>{{ $satuan }}</small>@endif</th>
+                        @endforeach
+                        @foreach ($tambahan as $label)
+                            <th style="width:12rem">{{ $label }}</th>
+                        @endforeach
                     </tr>
                 </thead>
                 <tbody>
@@ -79,16 +82,20 @@
                                 <td>{{ \Carbon\Carbon::parse($p->periode)->locale('id')->translatedFormat('l, d M Y') }}</td>
                                 <td class="c">{{ $p->sesi }}</td>
                             @endif
-                            <td @class(['c tabular-nums', 'vital-danger' => \App\Models\Pemeriksaan::statusVital('tekanan_darah', $p->tekanan_darah) === 'danger', 'vital-warning' => \App\Models\Pemeriksaan::statusVital('tekanan_darah', $p->tekanan_darah) === 'warning'])>{{ $p->tekanan_darah ?? '-' }}</td>
-                            <td @class(['c tabular-nums', 'vital-danger' => \App\Models\Pemeriksaan::statusVital('nadi', $p->nadi) === 'danger'])>{{ $p->nadi ?? '-' }}</td>
-                            <td @class(['c tabular-nums', 'vital-danger' => \App\Models\Pemeriksaan::statusVital('suhu', $p->suhu) === 'danger', 'vital-warning' => \App\Models\Pemeriksaan::statusVital('suhu', $p->suhu) === 'warning'])>{{ $p->suhu !== null ? str_replace('.', ',', $p->suhu) : '-' }}</td>
-                            <td @class(['c tabular-nums', 'vital-danger' => \App\Models\Pemeriksaan::statusVital('saturasi', $p->saturasi) === 'danger', 'vital-warning' => \App\Models\Pemeriksaan::statusVital('saturasi', $p->saturasi) === 'warning'])>{{ $p->saturasi ?? '-' }}</td>
-                            <td @class(['c tabular-nums', 'vital-danger' => \App\Models\Pemeriksaan::statusVital('pernapasan', $p->pernapasan) === 'danger'])>{{ $p->pernapasan ?? '-' }}</td>
-                            <td class="teks">{{ $p->keluhan ?: '-' }}</td>
-                            <td class="teks">{{ $p->terapi ?: '-' }}</td>
+                            @foreach ($kolom as $k)
+                                @if (isset(\App\Models\Pemeriksaan::RUJUKAN_VITAL[$k]))
+                                    @php $statusVital = \App\Models\Pemeriksaan::statusVital($k, $p->$k); @endphp
+                                    <td @class(['c tabular-nums', 'vital-danger' => $statusVital === 'danger', 'vital-warning' => $statusVital === 'warning'])>{{ $p->$k !== null ? str_replace('.', ',', $p->$k) : '-' }}</td>
+                                @else
+                                    <td class="teks">{{ $p->$k ?: '-' }}</td>
+                                @endif
+                            @endforeach
+                            @foreach ($tambahan as $label)
+                                <td class="teks">{{ $p->tambahan[$label] ?? '-' }}</td>
+                            @endforeach
                         </tr>
                     @empty
-                        <tr><td colspan="{{ $mptb ? 9 : 7 }}" class="c !py-8 text-muted">Belum ada hasil pemeriksaan untuk taruna ini.</td></tr>
+                        <tr><td colspan="{{ ($mptb ? 2 : 0) + count($kolom) + count($tambahan) }}" class="c !py-8 text-muted">Belum ada hasil pemeriksaan untuk taruna ini.</td></tr>
                     @endforelse
                 </tbody>
             </table>

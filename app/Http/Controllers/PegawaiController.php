@@ -6,6 +6,7 @@ use App\Models\Keluhan;
 use App\Models\KeluhanKlb;
 use App\Models\KeluhanPsikologi;
 use App\Models\KontrolKlb;
+use App\Models\LogAktivitas;
 use App\Models\Pegawai;
 use App\Models\RiwayatKontrol;
 use Illuminate\Http\RedirectResponse;
@@ -16,6 +17,8 @@ use Illuminate\View\View;
 /** Data Pegawai (khusus admin, route can:admin): dokter, perawat, dan psikolog yang dipilih sebagai pemeriksa. */
 class PegawaiController extends Controller
 {
+    private const SUMBER_LOG = 'Data Pegawai';
+
     public function index(Request $request): View
     {
         $q = $request->validate(['q' => 'nullable|string|max:100'])['q'] ?? null;
@@ -36,13 +39,16 @@ class PegawaiController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $pegawai = Pegawai::create($this->validasi($request));
+        LogAktivitas::catat('Tambah', self::SUMBER_LOG, "Pegawai {$pegawai->nama} ditambahkan sebagai {$pegawai->jabatan}.");
 
         return redirect()->route('pegawai.index')->with('status', "Pegawai {$pegawai->nama} berhasil ditambahkan.");
     }
 
     public function update(Request $request, Pegawai $pegawai): RedirectResponse
     {
-        $pegawai->update($this->validasi($request, $pegawai));
+        $pegawai->fill($this->validasi($request, $pegawai));
+        LogAktivitas::catatPerubahan(self::SUMBER_LOG, "Data pegawai {$pegawai->getOriginal('nama')}", $pegawai);
+        $pegawai->save();
 
         return back()->with('status', "Data pegawai {$pegawai->nama} berhasil diubah.");
     }
@@ -58,8 +64,9 @@ class PegawaiController extends Controller
         }
 
         $pegawai->delete();
+        LogAktivitas::catat('Hapus', self::SUMBER_LOG, "Pegawai {$pegawai->nama} ({$pegawai->jabatan}) dihapus.");
 
-        return back()->with('status', "Pegawai {$pegawai->nama} berhasil dihapus.");
+        return back()->with('popup', ['nada' => 'hapus', 'judul' => 'Data pegawai dihapus', 'pesan' => "Pegawai {$pegawai->nama} berhasil dihapus dari Data Pegawai."]);
     }
 
     /** @return array{nama: string, jabatan: string} */
