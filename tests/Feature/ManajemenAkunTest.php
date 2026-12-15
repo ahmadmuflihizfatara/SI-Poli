@@ -95,6 +95,27 @@ class ManajemenAkunTest extends TestCase
         ], LogAktivitas::where('sumber_daya', 'Manajemen Akun')->where('user_id', $admin->id)->orderBy('id')->pluck('pesan')->all());
     }
 
+    public function test_tindakan_yang_ditolak_tampil_sebagai_popup_gagal_dan_kembali_ke_halaman_asal(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $asal = route('akun.show', $admin);
+        $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()]);
+
+        // alasan dari controller ikut tampil; status HTTP tetap 403
+        $this->from($asal)->patch(route('akun.nonaktifkan', $admin))->assertForbidden()
+            ->assertSee('pl-sukses--gagal', false)->assertSee('Akun sendiri tidak bisa dinonaktifkan.')->assertSee('data-ke="'.$asal.'"', false);
+
+        // situs luar dan halaman itu sendiri tidak dipakai sebagai tujuan kembali
+        $hilang = route('akun.show', 999999);
+        foreach (['https://situs-lain.test/jebakan', url('/').'.situs-lain.test/', $hilang] as $tidakDipakai) {
+            $this->from($tidakDipakai)->get($hilang)->assertNotFound()
+                ->assertSee('Data tidak ditemukan')->assertSee('data-ke="'.url('/').'"', false);
+        }
+
+        $this->actingAs(User::factory()->create(['role' => 'perawat']))->get(route('akun.index'))->assertForbidden()
+            ->assertSee('Akun Anda tidak punya akses')->assertDontSee('This action is unauthorized');
+    }
+
     public function test_aksi_manajemen_akun_wajib_konfirmasi_ulang_kata_sandi_admin(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

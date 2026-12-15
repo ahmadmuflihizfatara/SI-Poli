@@ -504,6 +504,15 @@ a.pl-panel:hover { box-shadow: var(--shadow-lg); }
 /* varian hapus / nonaktifkan: merah, tanda minus, ikon bergoyang setelah tergambar */
 .pl-sukses--hapus .pl-sukses__ikon { background: var(--danger-wash); color: var(--danger); animation: pl-galat-goyang .45s ease-in-out .95s; }
 .pl-sukses--hapus .pl-sukses__ikon::after { animation-name: pl-hapus-denyut; }
+/* varian gagal / ditolak sistem: silang tergambar dua goresan, kartu menggeleng, dua cincin merah */
+.pl-sukses--gagal[open] { animation: pl-sukses-masuk .45s cubic-bezier(.2, 1.3, .4, 1), pl-tolak-geleng .55s ease-in-out .9s; }
+.pl-sukses--gagal .pl-dialog__title { color: var(--danger); }
+.pl-sukses--gagal .pl-sukses__ikon { background: var(--danger-wash); color: var(--danger); }
+.pl-sukses--gagal .pl-sukses__ikon::before { content: ""; position: absolute; inset: 0; border-radius: inherit; animation: pl-hapus-denyut 1.2s ease-out 1.2s 2; }
+.pl-sukses--gagal .pl-sukses__ikon::after { animation-name: pl-hapus-denyut; animation-delay: .9s; }
+.pl-sukses--gagal .pl-sukses__ikon path { animation-duration: .2s; animation-delay: .5s; }
+.pl-sukses--gagal .pl-sukses__ikon path + path { animation-delay: .7s; }
+@keyframes pl-tolak-geleng { 15%, 55% { translate: -10px 0; } 35%, 75% { translate: 10px 0; } 90% { translate: -4px 0; } }
 @keyframes pl-hapus-denyut { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 35%, transparent); } to { box-shadow: 0 0 0 1.25rem transparent; } }
 @keyframes pl-sukses-masuk { from { opacity: 0; transform: translateY(1.5rem) scale(.9); } }
 @keyframes pl-pudar { from { opacity: 0; } }
@@ -511,8 +520,8 @@ a.pl-panel:hover { box-shadow: var(--shadow-lg); }
 @keyframes pl-sukses-denyut { from { box-shadow: 0 0 0 0 rgb(20 107 95 / .35); } to { box-shadow: 0 0 0 1.25rem rgb(20 107 95 / 0); } }
 @keyframes pl-serpih { from { opacity: 1; transform: translate(-50%, -50%); } to { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(var(--r)); } }
 @media (prefers-reduced-motion: reduce) {
-  .pl-sukses[open], .pl-sukses[open]::backdrop, .pl-sukses__ikon, .pl-sukses__ikon::after, .pl-sukses__serpih { animation: none; }
-  .pl-sukses__ikon :is(circle, path) { animation: none; stroke-dashoffset: 0; }
+  .pl-sukses[open], .pl-sukses[open]::backdrop, .pl-sukses .pl-sukses__ikon, .pl-sukses .pl-sukses__ikon::before, .pl-sukses .pl-sukses__ikon::after, .pl-sukses__serpih { animation: none; }
+  .pl-sukses .pl-sukses__ikon :is(circle, path) { animation: none; stroke-dashoffset: 0; }
 }
 
 /* ---------- Popup galat isian (pengganti gelembung bawaan browser; skrip di partials/head) ----------

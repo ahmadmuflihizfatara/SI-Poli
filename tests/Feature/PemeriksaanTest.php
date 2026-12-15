@@ -202,7 +202,7 @@ class PemeriksaanTest extends TestCase
         $this->get(route('pemeriksaan-kesehatan.show', $kegiatan))->assertSee('id="popup-hasil"', false);
         $this->assertStringContainsString('dinyatakan selesai', LogAktivitas::sole()->pesan);
 
-        $this->post(route('pemeriksaan-kesehatan.simpan', $kegiatan), ['data' => [$taruna->id => $vital]])->assertSessionHasErrors('kegiatan');
+        $this->post(route('pemeriksaan-kesehatan.simpan', $kegiatan), ['data' => [$taruna->id => $vital]])->assertSessionHas('popup', fn (array $p) => $p['nada'] === 'gagal' && str_contains($p['pesan'], 'sudah selesai'));
         $this->assertSame(0, Pemeriksaan::count());
         $this->get(route('pemeriksaan-kesehatan.show', $kegiatan))->assertOk()->assertSee('sudah selesai')->assertDontSee('Selesaikan pemeriksaan');
         $this->get(route('pemeriksaan-kesehatan.index'))->assertSee('Selesai');
@@ -291,7 +291,7 @@ class PemeriksaanTest extends TestCase
 
         $this->actingAs(User::factory()->create(['role' => 'dokter']));
         $this->get(route('pemeriksaan-kesehatan.show', $berjalan))->assertDontSee('Hapus pemeriksaan');
-        $this->delete(route('pemeriksaan-kesehatan.destroy', $berjalan))->assertSessionHasErrors('kegiatan');
+        $this->delete(route('pemeriksaan-kesehatan.destroy', $berjalan))->assertSessionHas('popup', fn (array $p) => $p['nada'] === 'gagal' && str_contains($p['pesan'], 'masih berjalan'));
         $this->assertModelExists($berjalan);
 
         $this->actingAs(User::factory()->create(['role' => 'perawat']));

@@ -60,7 +60,7 @@ class PegawaiController extends Controller
             ->contains(fn (string $model) => $model::where('pemeriksa_id', $pegawai->id)->exists());
 
         if ($pernahMemeriksa) {
-            return back()->with('status', "Pegawai {$pegawai->nama} tidak dapat dihapus karena sudah tercatat sebagai pemeriksa.");
+            return back()->with('popup', ['nada' => 'gagal', 'judul' => 'Data pegawai gagal dihapus', 'pesan' => "Pegawai {$pegawai->nama} tidak dapat dihapus karena sudah tercatat sebagai pemeriksa."]);
         }
 
         $pegawai->delete();

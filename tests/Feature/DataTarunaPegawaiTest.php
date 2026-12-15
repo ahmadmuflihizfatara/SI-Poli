@@ -101,7 +101,8 @@ class DataTarunaPegawaiTest extends TestCase
         Keluhan::create(['taruna_id' => $sakit->id, 'tanggal_awal' => today(), 'keluhan' => 'Demam', 'terapi' => 'Istirahat', 'status' => 'Ringan']);
 
         $this->delete(route('taruna.destroy', $bebas))->assertSessionHas('popup', fn (array $p) => $p['nada'] === 'hapus' && str_contains($p['pesan'], 'Taruna Bebas berhasil dihapus'));
-        $this->delete(route('taruna.destroy', $sakit))->assertSessionHas('status', fn (string $pesan) => str_contains($pesan, 'tidak dapat dihapus'));
+        $this->delete(route('taruna.destroy', $sakit))->assertSessionHas('popup', fn (array $p) => $p['nada'] === 'gagal' && str_contains($p['pesan'], 'tidak dapat dihapus'));
+        $this->get(route('taruna.index'))->assertSee('pl-sukses--gagal', false)->assertSee('Data taruna gagal dihapus');
 
         $this->assertModelMissing($bebas);
         $this->assertModelExists($sakit);
@@ -117,7 +118,7 @@ class DataTarunaPegawaiTest extends TestCase
         Keluhan::create(['taruna_id' => Taruna::create(self::TARUNA)->id, 'pemeriksa_id' => $pemeriksa->id, 'tanggal_awal' => today(), 'keluhan' => 'Demam', 'terapi' => 'Istirahat', 'status' => 'Ringan']);
 
         $this->delete(route('pegawai.destroy', $bebas))->assertSessionHas('popup', fn (array $p) => $p['nada'] === 'hapus' && str_contains($p['pesan'], 'Pegawai Ns. Bebas berhasil dihapus'));
-        $this->delete(route('pegawai.destroy', $pemeriksa))->assertSessionHas('status', fn (string $pesan) => str_contains($pesan, 'tidak dapat dihapus'));
+        $this->delete(route('pegawai.destroy', $pemeriksa))->assertSessionHas('popup', fn (array $p) => $p['nada'] === 'gagal' && str_contains($p['pesan'], 'tidak dapat dihapus'));
 
         $this->assertModelMissing($bebas);
         $this->assertModelExists($pemeriksa);

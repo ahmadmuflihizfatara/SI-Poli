@@ -112,7 +112,7 @@ class PemeriksaanController extends Controller
     public function destroy(KegiatanPemeriksaan $kegiatan): RedirectResponse
     {
         if (! $kegiatan->selesai()) {
-            return back()->withErrors(['kegiatan' => 'Pemeriksaan yang masih berjalan tidak bisa dihapus.']);
+            return back()->with('popup', ['nada' => 'gagal', 'judul' => 'Pemeriksaan gagal dihapus', 'pesan' => "Pemeriksaan {$kegiatan->nama} masih berjalan. Selesaikan dulu sebelum menghapusnya."]);
         }
 
         DB::transaction(function () use ($kegiatan): void {
@@ -235,7 +235,7 @@ class PemeriksaanController extends Controller
     public function simpan(Request $request, KegiatanPemeriksaan $kegiatan): RedirectResponse
     {
         if ($kegiatan->selesai()) {
-            return back()->withErrors(['kegiatan' => 'Pemeriksaan ini sudah selesai, hasilnya tidak bisa diubah lagi.']);
+            return back()->with('popup', ['nada' => 'gagal', 'judul' => 'Perubahan gagal disimpan', 'pesan' => "Pemeriksaan {$kegiatan->nama} sudah selesai, hasilnya tidak bisa diubah lagi."]);
         }
 
         if ($kegiatan->jenis !== 'MPTB') {

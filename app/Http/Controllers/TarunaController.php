@@ -61,7 +61,7 @@ class TarunaController extends Controller
             || Pemeriksaan::whereBelongsTo($taruna)->exists();
 
         if ($punyaRiwayat) {
-            return back()->with('status', "Taruna {$taruna->nama} tidak dapat dihapus karena sudah memiliki riwayat kesehatan.");
+            return back()->with('popup', ['nada' => 'gagal', 'judul' => 'Data taruna gagal dihapus', 'pesan' => "Taruna {$taruna->nama} tidak dapat dihapus karena sudah memiliki riwayat kesehatan."]);
         }
 
         $taruna->delete();
