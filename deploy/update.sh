@@ -6,9 +6,8 @@ cd /var/www/si-poli
 php artisan down || true
 git pull --ff-only
 composer install --no-dev --optimize-autoloader --no-interaction
-# Aset Tailwind/Vite; server lama dipasangi Node.js 22 sekali saja
-command -v node >/dev/null && [ "$(node -v | cut -d. -f1 | tr -d v)" -ge 22 ] || {
-  curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && apt-get install -y nodejs; }
+# Node.js 18 bawaan Ubuntu 24.04 cukup untuk Vite 5
+command -v npm >/dev/null || apt-get install -y nodejs npm
 npm ci && npm run build
 # Kunci .env yang ditambahkan setelah server dipasang
 grep -q '^BCRYPT_LIMIT=' .env || echo 'BCRYPT_LIMIT=72' >> .env

@@ -20,9 +20,8 @@ add-apt-repository -y ppa:ondrej/php
 apt-get update
 apt-get install -y nginx mariadb-server git unzip curl ufw composer certbot python3-certbot-nginx \
   php8.4-fpm php8.4-cli php8.4-mysql php8.4-mbstring php8.4-xml php8.4-curl php8.4-zip php8.4-gd php8.4-bcmath php8.4-intl
-# Node.js 22 untuk membangun aset Tailwind/Vite (nodejs bawaan Ubuntu 24.04 = v18, terlalu lama untuk Vite 8)
-command -v node >/dev/null && [ "$(node -v | cut -d. -f1 | tr -d v)" -ge 22 ] || {
-  curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && apt-get install -y nodejs; }
+# Node.js 18 bawaan Ubuntu 24.04 cukup untuk Vite 5
+command -v npm >/dev/null || apt-get install -y nodejs npm
 
 update-alternatives --set php /usr/bin/php8.4
 sed -i 's/^expose_php\s*=.*/expose_php = Off/' /etc/php/8.4/fpm/php.ini
