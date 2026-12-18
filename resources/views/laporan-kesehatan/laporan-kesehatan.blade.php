@@ -6,17 +6,18 @@
     <style>
         .lk { table-layout: fixed; }
         .lk th { padding: .75rem .625rem; position: sticky; top: 0; z-index: 1; }
-        .lk td { padding: .5rem .625rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .lk td { padding: .5rem .625rem; overflow-wrap: anywhere; } /* tinggi baris mengikuti isi, teks tidak dipotong */
         /* Kepala tabel tegas: hijau tua + teks putih tebal */
         .lk th { background: var(--strong); color: var(--on-primary); font-weight: 600; font-size: max(14px, .875rem); border-bottom: 0; }
         .lk th .urut:hover { color: var(--on-primary); text-decoration: underline; text-underline-offset: 3px; }
         .lk th .urut:focus-visible { outline-color: var(--on-primary); }
         .lk th .urut[data-ke]::before { background: var(--on-primary); color: var(--strong); } /* nomor prioritas urut di kepala hijau */
-        /* Teks panjang: maksimal 2 baris lalu "…" (teks utuh ada di popup ringkas) */
-        .lk td.lk-bungkus { white-space: normal; }
-        .lk-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: break-word; }
+        /* Tiap terapi punya selnya sendiri di dalam baris keluhan yang sama; sel membagi rata tinggi baris */
+        .lk td.lk-terapi { padding: 0; }
+        .lk-terapi ul { display: flex; flex-direction: column; height: 100%; margin: 0; padding: 0; list-style: none; }
+        .lk-terapi li { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; padding: .5rem .625rem; }
+        .lk-terapi li + li { border-top: 1px solid var(--border); }
         /* Kontrol terlambat / hari ini */
-        .lk td.lk-kontrol { white-space: normal; }
         .lk-kontrol > span:first-child { display: block; }
         .lk-kontrol .pl-badge { margin-top: .25rem; }
         /* Tombol di baris toolbar: tinggi sama dengan kolom cari & filter (2,75rem); versi ikon berbentuk persegi */
@@ -127,7 +128,7 @@
                 'warna' => ['ringan' => $warnaStatus['Ringan'], 'sedang' => $warnaStatus['Sedang'], 'berat' => $warnaStatus['Berat']]])
             @include('partials.saring', ['kunci' => 'pemulihan', 'label' => 'Pemulihan', 'opsi' => ['dalam perawatan' => 'Dalam perawatan', 'isolasi mandiri' => 'Isolasi mandiri', 'sembuh' => 'Sembuh']])
             @include('partials.saring', ['kunci' => 'tingkat', 'label' => 'Tingkat', 'opsi' => ['I' => 'Tingkat I', 'II' => 'Tingkat II', 'III' => 'Tingkat III', 'IV' => 'Tingkat IV', 'Purna' => 'Purna']])
-            @include('partials.saring', ['kunci' => 'kontrol', 'label' => 'Kontrol', 'opsi' => ['terlambat' => 'Terlambat', 'hari-ini' => 'Hari ini', 'mendatang' => 'Akan datang', 'tanpa' => 'Tanpa jadwal']])
+            @include('partials.saring', ['kunci' => 'kontrol', 'label' => 'Kontrol', 'opsi' => ['terlambat' => 'Terlambat', 'hari-ini' => 'Hari ini', 'mendatang' => 'Akan datang', 'tanpa' => 'Tanpa tanggal']])
             <button type="button" id="reset-saring" class="pl-btn pl-btn-ghost lk-tombol-bar" disabled>
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
                 Reset filter
@@ -155,7 +156,7 @@
             @include('partials.draf-aktif', ['jenis' => 'keluhan-baru', 'tautan' => fn ($draf) => route('laporan-kesehatan.create', ['draf' => $draf])])
         @endcan
 
-        <div class="pl-table-wrap max-h-[70vh]">
+        <div class="pl-table-wrap">
             <table class="pl-table lk">
                 <colgroup>
                     @foreach ($kolom as [, $lebar])
@@ -177,6 +178,7 @@
                             $evaluasi = $r->riwayatKontrol->first()->hasil_kontrol ?? '-';
                             // ponytail: taruna yang sudah sembuh tidak punya jadwal kontrol lagi
                             $kontrol = $r->status_pemulihan !== 'Sembuh' ? $r->tanggal_kontrol_selanjutnya : null;
+                            $keteranganKontrol = $r->status_pemulihan !== 'Sembuh' ? $r->keterangan_kontrol : null;
                             $hariTelat = $kontrol?->lt(today()) ? (int) $kontrol->diffInDays(today()) : 0;
                             // Data popup ringkas (diisi skrip saat baris di-hover); aksi kosong = tombol nonaktif beserta alasannya
                             $alasan = $r->status_pemulihan === 'Sembuh' ? 'Sudah sembuh' : ($bisaEdit ? null : 'Tidak punya akses Edit');
@@ -187,7 +189,7 @@
                                 'status' => $r->status, 'warnaStatus' => $warnaLencana[$r->status] ?? '#55584f',
                                 'pemulihan' => $r->status_pemulihan,
                                 'keluhan' => $r->keluhan, 'terapi' => str_replace("\n", '; ', trim($r->terapi)), 'evaluasi' => $evaluasi,
-                                'kontrol' => $kontrol?->format('d/m/Y') ?? '-',
+                                'kontrol' => collect([$kontrol?->format('d/m/Y'), $keteranganKontrol])->filter()->implode(' · ') ?: '-',
                                 'telat' => $hariTelat > 0 ? "Terlambat {$hariTelat} hari" : ($kontrol?->isToday() ? 'Hari ini' : null),
                                 'sembuh' => $alasan ? null : route('laporan-kesehatan.toggle-sembuh', $r),
                                 'edit' => $alasan ? null : route('laporan-kesehatan.show', $r).'#catat-kontrol', // popup Catat Kontrol di halaman detail
@@ -199,7 +201,7 @@
                             data-kontrol="{{ $hariTelat > 0 ? 'terlambat' : (! $kontrol ? 'tanpa' : ($kontrol->isToday() ? 'hari-ini' : 'mendatang')) }}" @class(['is-telat' => $hariTelat > 0])>
                             <td class="font-medium lk-nama">
                                 <div class="flex items-center gap-1.5">
-                                    <span class="truncate">{{ $r->taruna->nama }}</span>
+                                    <span>{{ $r->taruna->nama }}</span>
                                     <svg class="lk-telat-ikon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Kontrol terlambat"><path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
                                     @if (isset($penandaPemulihan[$r->status_pemulihan]))
                                         @php [$ikonPemulihan, $warnaPemulihan] = $penandaPemulihan[$r->status_pemulihan]; @endphp
@@ -210,24 +212,31 @@
                             <td class="c tabular-nums">{{ $r->taruna->npm }}</td>
                             <td class="c">{{ $r->taruna->tingkat }}</td>
                             {{-- penanda per keluhan: tampil di sini bila sel nama tergabung (penanda sel nama hanya mewakili baris pertama) --}}
-                            <td class="lk-bungkus"><div class="lk-clamp">
+                            <td>
                                 @if (isset($penandaPemulihan[$r->status_pemulihan]))
                                     <svg class="lk-penanda lk-penanda-baris" style="color: {{ $penandaPemulihan[$r->status_pemulihan][1] }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="{{ $r->status_pemulihan }}"><path d="{{ $penandaPemulihan[$r->status_pemulihan][0] }}"/></svg>
                                 @endif
                                 {{ $r->keluhan }}
-                            </div></td>
-                            <td class="lk-bungkus"><div class="lk-clamp">{{ str_replace("\n", '; ', trim($r->terapi)) }}</div></td>
-                            <td class="lk-bungkus"><div class="lk-clamp">{{ $evaluasi }}</div></td>
+                            </td>
+                            <td class="lk-terapi"><ul>
+                                @foreach ($r->daftarObat() as $o)
+                                    <li>{{ $o['nama'] ?? '-' }}@if ($o['aturan'] || $o['waktu'])<small>{{ collect([$o['aturan'], $o['waktu']])->filter()->implode(' · ') }}</small>@endif</li>
+                                @endforeach
+                            </ul></td>
+                            <td>{{ $evaluasi }}</td>
                             {{-- data-urut: kunci urut tanggal (sel juga berisi badge) --}}
                             <td class="c tabular-nums lk-kontrol" data-urut="{{ $kontrol?->format('Ymd') }}">
-                                <span>{{ $kontrol?->format('d/m/Y') ?? '-' }}</span>
+                                <span>{{ $kontrol?->format('d/m/Y') ?? ($keteranganKontrol ?: '-') }}</span>
+                                @if ($kontrol && $keteranganKontrol)
+                                    <small>{{ $keteranganKontrol }}</small>
+                                @endif
                                 @if ($hariTelat > 0)
                                     <span class="pl-badge pl-badge-accent pl-badge--ikon"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>Terlambat {{ $hariTelat }} hari</span>
                                 @elseif ($kontrol?->isToday())
                                     <span class="pl-badge pl-badge-notice pl-badge--ikon"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/></svg>Hari ini</span>
                                 @endif
                             </td>
-                            <td class="lk-bungkus"><div class="lk-clamp">{{ $r->pemeriksa?->nama ?? $r->pembuat?->name ?? '-' }}</div></td>
+                            <td>{{ $r->pemeriksa?->nama ?? $r->pembuat?->name ?? '-' }}</td>
                             <td class="lk-warna" data-urut="{{ array_search($r->status, array_keys($warnaStatus)) + 1 }}" style="--w: {{ $warnaStatus[$r->status] ?? 'var(--neutral-400)' }}"><span class="sr-only">Tingkat {{ $r->status }}</span></td>
                         </tr>
                     @empty

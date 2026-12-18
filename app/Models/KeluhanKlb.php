@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 #[Fillable([
     'kejadian_luar_biasa_id', 'nama', 'npm', 'kelas', 'tingkat', 'jenis_kelamin', 'kamar', 'waktu_laporan',
     'tekanan_darah', 'suhu', 'nadi', 'saturasi', 'pernapasan', 'skala_nyeri',
-    'keluhan', 'terapi', 'hasil_pemeriksaan', 'keterangan', 'status', 'tanggal_kontrol_selanjutnya', 'created_by', 'pemeriksa_id',
+    'keluhan', 'terapi', 'hasil_pemeriksaan', 'keterangan', 'status', 'tanggal_kontrol_selanjutnya', 'keterangan_kontrol', 'created_by', 'pemeriksa_id',
 ])]
 class KeluhanKlb extends Model
 {

@@ -7,6 +7,7 @@
         .kt { table-layout: fixed; }
         .kt th { padding: .75rem .625rem; position: sticky; top: 0; z-index: 1; background: var(--strong); color: var(--on-primary); font-weight: 600; font-size: max(14px, .875rem); border-bottom: 0; }
         .kt td { padding: .5rem .625rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .kt td.kt-kontrol { white-space: normal; overflow-wrap: anywhere; }
         .kt th .urut:hover { color: var(--on-primary); text-decoration: underline; text-underline-offset: 3px; }
         .kt th .urut:focus-visible { outline-color: var(--on-primary); }
         .kt th .urut[data-ke]::before { background: var(--on-primary); color: var(--strong); }
@@ -70,7 +71,7 @@
                 <input id="cari" type="search" class="pl-input" placeholder="Cari nama taruna">
             </label>
             @include('partials.saring', ['kunci' => 'tingkat', 'label' => 'Tingkat', 'opsi' => ['I' => 'Tingkat I', 'II' => 'Tingkat II', 'III' => 'Tingkat III', 'IV' => 'Tingkat IV', 'Purna' => 'Purna']])
-            @include('partials.saring', ['kunci' => 'kontrol', 'label' => 'Kontrol', 'opsi' => ['terlambat' => 'Terlambat', 'hari-ini' => 'Hari ini', 'mendatang' => 'Akan datang']])
+            @include('partials.saring', ['kunci' => 'kontrol', 'label' => 'Kontrol', 'opsi' => ['terlambat' => 'Terlambat', 'hari-ini' => 'Hari ini', 'mendatang' => 'Akan datang', 'tanpa' => 'Tanpa tanggal']])
             <button type="button" id="reset-saring" class="pl-btn pl-btn-ghost" disabled>
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.992 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
                 Reset filter
@@ -113,15 +114,15 @@
                             $kontrol = $k->tanggal_kontrol_selanjutnya;
                             $info = [
                                 'nama' => $k->nama, 'npm' => $k->npm, 'tingkat' => $k->tingkat, 'kelas' => $k->kelas, 'kamar' => $k->kamar, 'kelamin' => $k->jenis_kelamin,
-                                'keluhan' => $k->keluhan, 'terapi' => $k->terapi, 'evaluasi' => $k->kontrolTerakhir?->hasil_kontrol ?? '-', 'kontrol' => $kontrol->format('d/m/Y'),
+                                'keluhan' => $k->keluhan, 'terapi' => $k->terapi, 'evaluasi' => $k->kontrolTerakhir?->hasil_kontrol ?? '-', 'kontrol' => collect([$kontrol?->format('d/m/Y'), $k->keterangan_kontrol])->filter()->implode(' · ') ?: '-',
                             ];
                         @endphp
-                        <tr data-nama="{{ strtolower($k->nama) }}" data-tingkat="{{ $k->tingkat }}" data-kontrol="{{ $kontrol->lt(today()) ? 'terlambat' : ($kontrol->isToday() ? 'hari-ini' : 'mendatang') }}"
+                        <tr data-nama="{{ strtolower($k->nama) }}" data-tingkat="{{ $k->tingkat }}" data-kontrol="{{ ! $kontrol ? 'tanpa' : ($kontrol->lt(today()) ? 'terlambat' : ($kontrol->isToday() ? 'hari-ini' : 'mendatang')) }}"
                             data-info="{{ json_encode($info) }}" data-href="{{ route('klb.keluhan.show', [$klb, $k]) }}">
                             <td class="font-medium">{{ $k->nama }}</td>
                             <td class="c">{{ $k->keluhan }}</td>
                             <td class="c">{{ $k->terapi }}</td>
-                            <td class="c tabular-nums" data-urut="{{ $kontrol->format('Ymd') }}">{{ $k->tanggal_kontrol_selanjutnya->locale('id')->translatedFormat('j F Y') }}</td>
+                            <td class="c tabular-nums kt-kontrol" data-urut="{{ $kontrol?->format('Ymd') }}">{{ $kontrol?->locale('id')->translatedFormat('j F Y') ?? ($k->keterangan_kontrol ?: '-') }}@if ($kontrol && $k->keterangan_kontrol)<small>{{ $k->keterangan_kontrol }}</small>@endif</td>
                             <td class="c">{{ $k->kontrolTerakhir?->hasil_kontrol ?? '-' }}</td>
                         </tr>
                     @empty

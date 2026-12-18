@@ -31,8 +31,7 @@ class StoreKeluhanRequest extends FormRequest
             'hasil_pemeriksaan' => 'nullable|string|max:5000',
             'keterangan' => 'nullable|string|max:2000',
             'status' => 'required|in:Ringan,Sedang,Berat',
-            // keluhan ringan boleh tanpa jadwal kontrol; batas atas 1 tahun mencegah salah ketik tahun ekstrem (WSTG-BUSL-07)
-            'tanggal_kontrol_selanjutnya' => 'nullable|required_unless:status,Ringan|date|after_or_equal:today|before_or_equal:+1 year',
+            ...Keluhan::ATURAN_KONTROL,
         ];
     }
 
@@ -47,7 +46,6 @@ class StoreKeluhanRequest extends FormRequest
             'pemeriksa_id.required' => 'Pilih pegawai pemeriksa dari daftar.',
             'pemeriksa_id.exists' => 'Pilih pegawai pemeriksa dari daftar.',
             'waktu_laporan.before_or_equal' => 'Waktu laporan tidak boleh melewati waktu sekarang.',
-            'tanggal_kontrol_selanjutnya.required_unless' => 'Tanggal kontrol selanjutnya wajib diisi untuk keluhan Sedang atau Berat.',
         ];
     }
 

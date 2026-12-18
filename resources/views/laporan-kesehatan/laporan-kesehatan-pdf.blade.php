@@ -11,6 +11,10 @@
         th, td { border: 1px solid #ccc; padding: 4px 6px; text-align: left; vertical-align: top; }
         th { background: #2f5d55; color: #fff; }
         td.c, th.c { text-align: center; }
+        /* tiap terapi punya selnya sendiri di dalam baris keluhan yang sama */
+        td.terapi { padding: 0; }
+        td.terapi div { padding: 4px 6px; }
+        td.terapi div + div { border-top: 1px solid #ccc; }
     </style>
 </head>
 <body>
@@ -46,9 +50,9 @@
                     <td class="c">{{ $r->taruna->tingkat }}</td>
                     <td class="c">{{ $r->taruna->kamar }}</td>
                     <td>{{ $r->keluhan }}</td>
-                    <td>{{ $r->terapi }}</td>
+                    <td class="terapi">@foreach ($r->daftarObat() as $o)<div>{{ collect($o)->filter()->implode(' · ') }}</div>@endforeach</td>
                     <td class="c">{{ $r->tanggal_awal->format('d/m/Y') }}</td>
-                    <td class="c">{{ $r->status_pemulihan !== 'Sembuh' ? ($r->tanggal_kontrol_selanjutnya?->format('d/m/Y') ?? '-') : '-' }}</td>
+                    <td class="c">{{ $r->status_pemulihan !== 'Sembuh' ? (collect([$r->tanggal_kontrol_selanjutnya?->format('d/m/Y'), $r->keterangan_kontrol])->filter()->implode(' · ') ?: '-') : '-' }}</td>
                     <td>{{ $r->keterangan ?: '-' }}</td>
                     <td class="c">{{ $r->status }}</td>
                     <td class="c">{{ $r->status_pemulihan }}</td>

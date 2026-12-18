@@ -28,7 +28,7 @@ class StoreKontrolRequest extends FormRequest
             ...Keluhan::ATURAN_OBAT,
             'perlu_rujukan' => 'required|in:1,0',
             'tempat_rujukan' => 'nullable|string|max:150',
-            'tanggal_kontrol_selanjutnya' => 'required|date|after_or_equal:today|before_or_equal:+1 year',
+            ...Keluhan::ATURAN_KONTROL,
         ];
     }
 
@@ -67,7 +67,8 @@ class StoreKontrolRequest extends FormRequest
             'perlu_rujukan' => (bool) $data['perlu_rujukan'],
             // tempat rujukan hanya berarti bila memang dirujuk
             'tempat_rujukan' => $data['perlu_rujukan'] ? ($data['tempat_rujukan'] ?? null) : null,
-            'tanggal_kontrol_selanjutnya' => $data['tanggal_kontrol_selanjutnya'],
+            'tanggal_kontrol_selanjutnya' => $data['tanggal_kontrol_selanjutnya'] ?? null,
+            'keterangan_kontrol' => $data['keterangan_kontrol'] ?? null,
         ];
     }
 }

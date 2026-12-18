@@ -377,18 +377,48 @@ class LaporanKesehatanTest extends TestCase
         $this->get(route('laporan-kesehatan.create'))->assertDontSee('placeholder="120/80"', false)->assertSee('Normal: 36,1–37,2');
     }
 
-    public function test_tanggal_kontrol_opsional_hanya_untuk_keluhan_ringan(): void
+    public function test_tanggal_kontrol_opsional_dengan_keterangan_kontrol(): void
     {
         $this->seed(TarunaSeeder::class);
         $this->actingAs(User::factory()->create());
 
-        $this->post(route('laporan-kesehatan.store'), $this->isianKeluhan(['status' => 'Sedang', 'tanggal_kontrol_selanjutnya' => null]))
-            ->assertSessionHasErrors(['tanggal_kontrol_selanjutnya' => 'Tanggal kontrol selanjutnya wajib diisi untuk keluhan Sedang atau Berat.']);
-        $this->post(route('laporan-kesehatan.store'), $this->isianKeluhan(['status' => 'Ringan', 'tanggal_kontrol_selanjutnya' => null]))
+        $this->post(route('laporan-kesehatan.store'), $this->isianKeluhan(['status' => 'Berat', 'tanggal_kontrol_selanjutnya' => null, 'keterangan_kontrol' => str_repeat('a', 151)]))
+            ->assertSessionHasErrors('keterangan_kontrol');
+        $this->post(route('laporan-kesehatan.store'), $this->isianKeluhan(['status' => 'Berat', 'tanggal_kontrol_selanjutnya' => null, 'keterangan_kontrol' => 'Belum ditentukan']))
             ->assertSessionHasNoErrors();
 
-        $this->assertNull(Keluhan::sole()->tanggal_kontrol_selanjutnya);
-        $this->assertStringContainsString('tanpa jadwal kontrol', LogAktivitas::sole()->pesan);
+        $keluhan = Keluhan::sole();
+        $this->assertSame([null, 'Belum ditentukan', 'Belum ditentukan'], [$keluhan->tanggal_kontrol_selanjutnya, $keluhan->keterangan_kontrol, $keluhan->riwayatKontrol()->sole()->keterangan_kontrol]);
+        $this->assertStringContainsString('kontrol selanjutnya Belum ditentukan', LogAktivitas::sole()->pesan);
+        $this->get(route('laporan-kesehatan.index'))->assertSee('data-kontrol="tanpa"', false)->assertSee('<span>Belum ditentukan</span>', false);
+
+        // isian tanggal di kedua formulir tidak boleh required di browser
+        foreach ([route('laporan-kesehatan.create'), route('laporan-kesehatan.show', $keluhan)] as $url) {
+            $this->assertMatchesRegularExpression('/<input[^>]*name="tanggal_kontrol_selanjutnya"(?![^>]*required)[^>]*>/', $this->get($url)->getContent());
+        }
+
+        // catat kontrol: keterangan baru menggantikan yang lama, tanggal tetap boleh kosong
+        $kontrol = ['hasil_pemeriksaan' => 'Membaik', 'pemeriksa_id' => $keluhan->pemeriksa_id, 'obat' => [['nama' => 'Paracetamol']], 'perlu_rujukan' => '0'];
+        $this->post(route('laporan-kesehatan.kontrol.update', $keluhan), $kontrol + ['keterangan_kontrol' => '3 bulan dari sekarang'])->assertSessionHasNoErrors();
+        $this->assertSame('3 bulan dari sekarang', $keluhan->fresh()->keterangan_kontrol);
+        $this->get(route('laporan-kesehatan.show', $keluhan))->assertSee('<span>3 bulan dari sekarang</span>', false);
+
+        $this->post(route('laporan-kesehatan.kontrol.update', $keluhan), $kontrol)->assertSessionHasNoErrors();
+        $this->assertNull($keluhan->fresh()->keterangan_kontrol);
+        $this->assertStringContainsString('tanpa jadwal kontrol', LogAktivitas::latest('id')->first()->pesan);
+        $this->get(route('laporan-kesehatan.ekspor'))->assertOk();
+    }
+
+    public function test_tabel_laporan_memisahkan_tiap_terapi_dalam_satu_keluhan(): void
+    {
+        $this->seed(TarunaSeeder::class);
+        Keluhan::create([
+            'taruna_id' => Taruna::first()->id, 'tanggal_awal' => today(), 'status' => 'Ringan', 'keluhan' => 'Demam',
+            'terapi' => "Paracetamol · 3x1 · Sesudah makan\nVitamin C",
+        ]);
+
+        $this->actingAs(User::factory()->create())->get(route('laporan-kesehatan.index'))->assertOk()
+            ->assertSeeInOrder(['<li>Paracetamol<small>3x1 · Sesudah makan</small></li>', '<li>Vitamin C</li>'], false);
     }
 
     public function test_detail_menandai_kontrol_terlambat_dan_terapi_lama_tetap_terbaca(): void

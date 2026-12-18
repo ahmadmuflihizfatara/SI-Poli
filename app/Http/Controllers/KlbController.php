@@ -98,7 +98,8 @@ class KlbController extends Controller
             'pemeriksa_id' => $data['pemeriksa_id'],
             ...Keluhan::kondisiDariIsian($data),
             'terapi' => $data['terapi'],
-            'tanggal_kontrol_selanjutnya' => $data['tanggal_kontrol_selanjutnya'],
+            'tanggal_kontrol_selanjutnya' => $data['tanggal_kontrol_selanjutnya'] ?? null,
+            'keterangan_kontrol' => $data['keterangan_kontrol'] ?? null,
         ];
 
         // Data umum disalin dari tabel taruna saat keluhan dibuat (keluhan KLB menyimpan salinannya sendiri)
@@ -143,10 +144,10 @@ class KlbController extends Controller
         $this->pastikanBerlangsung($klb);
 
         $kontrol = $keluhan->kontrol()->create($request->kontrol());
-        $keluhan->update($kontrol->only('terapi', 'tanggal_kontrol_selanjutnya'));
+        $keluhan->update($kontrol->only('terapi', 'tanggal_kontrol_selanjutnya', 'keterangan_kontrol'));
         LogAktivitas::catat('Edit', self::SUMBER_LOG,
-            "Keluhan taruna {$keluhan->nama} pada KLB {$klb->nama} diperbarui dengan hasil kontrol {$kontrol->hasil_kontrol} oleh {$kontrol->pemeriksa->nama}, terapi {$kontrol->terapi}, kontrol selanjutnya "
-            .$keluhan->tanggal_kontrol_selanjutnya->format('d-m-Y').($kontrol->perlu_rujukan ? ', perlu rujukan'.($kontrol->tempat_rujukan ? " ke {$kontrol->tempat_rujukan}" : '') : '').'.');
+            "Keluhan taruna {$keluhan->nama} pada KLB {$klb->nama} diperbarui dengan hasil kontrol {$kontrol->hasil_kontrol} oleh {$kontrol->pemeriksa->nama}, terapi {$kontrol->terapi}, "
+            .Keluhan::teksKontrol($keluhan->tanggal_kontrol_selanjutnya, $keluhan->keterangan_kontrol).($kontrol->perlu_rujukan ? ', perlu rujukan'.($kontrol->tempat_rujukan ? " ke {$kontrol->tempat_rujukan}" : '') : '').'.');
 
         return redirect()->route('klb.keluhan.show', [$klb, $keluhan])->with('status', 'Hasil kontrol berhasil disimpan.');
     }

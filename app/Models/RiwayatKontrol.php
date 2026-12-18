@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'keluhan_id', 'created_by', 'pemeriksa_id', 'tanggal_kontrol', 'hasil_kontrol', 'keterangan', 'perlu_rujukan', 'tempat_rujukan',
-    'tekanan_darah', 'suhu', 'nadi', 'saturasi', 'pernapasan', 'skala_nyeri', 'terapi', 'tanggal_kontrol_selanjutnya',
+    'tekanan_darah', 'suhu', 'nadi', 'saturasi', 'pernapasan', 'skala_nyeri', 'terapi', 'tanggal_kontrol_selanjutnya', 'keterangan_kontrol',
 ])]
 class RiwayatKontrol extends Model
 {

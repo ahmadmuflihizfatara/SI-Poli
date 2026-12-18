@@ -6,17 +6,13 @@
     <style>
         .lk { table-layout: fixed; }
         .lk th { padding: .75rem .625rem; position: sticky; top: 0; z-index: 1; }
-        .lk td { padding: .5rem .625rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .lk td { padding: .5rem .625rem; overflow-wrap: anywhere; } /* tinggi baris mengikuti isi, teks tidak dipotong */
         /* Kepala tabel tegas: hijau tua + teks putih tebal */
         .lk th { background: var(--strong); color: var(--on-primary); font-weight: 600; font-size: max(14px, .875rem); border-bottom: 0; }
         .lk th .urut:hover { color: var(--on-primary); text-decoration: underline; text-underline-offset: 3px; }
         .lk th .urut:focus-visible { outline-color: var(--on-primary); }
         .lk th .urut[data-ke]::before { background: var(--on-primary); color: var(--strong); } /* nomor prioritas urut di kepala hijau */
-        /* Teks panjang: maksimal 2 baris lalu "…" (teks utuh ada di popup ringkas) */
-        .lk td.lk-bungkus { white-space: normal; }
-        .lk-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: break-word; }
         /* Kontrol terlambat / hari ini */
-        .lk td.lk-kontrol { white-space: normal; }
         .lk-kontrol > span:first-child { display: block; }
         .lk-kontrol .pl-badge { margin-top: .25rem; }
         /* Tombol di baris toolbar: tinggi sama dengan kolom cari & filter (2,75rem); versi ikon berbentuk persegi */
@@ -147,7 +143,7 @@
             @include('partials.draf-aktif', ['jenis' => 'konseling-baru', 'tautan' => fn ($draf) => route('laporan-kesehatan.psikologi.create', ['draf' => $draf])])
         @endcan
 
-        <div class="pl-table-wrap max-h-[70vh]">
+        <div class="pl-table-wrap">
             <table class="pl-table lk">
                 <colgroup>
                     @foreach ($kolom as [, $lebar])
@@ -188,7 +184,7 @@
                             data-kontrol="{{ $hariTelat > 0 ? 'terlambat' : (! $jadwal ? 'tanpa' : ($jadwal->isToday() ? 'hari-ini' : 'mendatang')) }}" @class(['is-telat' => $hariTelat > 0])>
                             <td class="font-medium lk-nama">
                                 <div class="flex items-center gap-1.5">
-                                    <span class="truncate">{{ $r->taruna->nama }}</span>
+                                    <span>{{ $r->taruna->nama }}</span>
                                     <svg class="lk-telat-ikon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Kontrol terlambat"><path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
                                     @unless ($r->lanjut_konseling)
                                         <svg class="lk-penanda" style="color: {{ $penandaSelesai[1] }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="{{ $label }}"><path d="{{ $penandaSelesai[0] }}"/></svg>
@@ -198,14 +194,14 @@
                             <td class="c tabular-nums">{{ $r->taruna->npm }}</td>
                             <td class="c">{{ $r->taruna->tingkat }}</td>
                             {{-- penanda per keluhan: tampil di sini bila sel nama tergabung (penanda sel nama hanya mewakili baris pertama) --}}
-                            <td class="lk-bungkus"><div class="lk-clamp">
+                            <td>
                                 @unless ($r->lanjut_konseling)
                                     <svg class="lk-penanda lk-penanda-baris" style="color: {{ $penandaSelesai[1] }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="{{ $label }}"><path d="{{ $penandaSelesai[0] }}"/></svg>
                                 @endunless
                                 {{ $r->keluhan }}
-                            </div></td>
-                            <td class="lk-bungkus"><div class="lk-clamp">{{ $r->terapi }}</div></td>
-                            <td class="lk-bungkus"><div class="lk-clamp">{{ $evaluasi }}</div></td>
+                            </td>
+                            <td>{{ $r->terapi }}</td>
+                            <td>{{ $evaluasi }}</td>
                             {{-- data-urut: kunci urut tanggal (sel juga berisi badge) --}}
                             <td class="c tabular-nums lk-kontrol" data-urut="{{ $jadwal?->format('Ymd') }}">
                                 <span>{{ $jadwal?->format('d/m/Y') ?? '-' }}</span>

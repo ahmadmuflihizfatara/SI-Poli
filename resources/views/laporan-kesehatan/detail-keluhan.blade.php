@@ -233,7 +233,7 @@
                     <div>
                         <dt>Kontrol selanjutnya</dt>
                         <dd class="ik-kontrol">
-                            <span>{{ $kontrol ? $tanggal($kontrol) : '-' }}</span>
+                            <span>{{ collect([$kontrol ? $tanggal($kontrol) : null, $sembuh ? null : $keluhan->keterangan_kontrol])->filter()->implode(' · ') ?: '-' }}</span>
                             @if ($hariTelat > 0)
                                 <span class="ik-tanda ik-tanda--telat"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>Terlambat {{ $hariTelat }} hari</span>
                             @elseif ($kontrol?->isToday())
@@ -415,7 +415,7 @@
                                 @endif
                             </dd>
                         </div>
-                        <div><dt>Kontrol selanjutnya</dt><dd>{{ $k->tanggal_kontrol_selanjutnya ? $tanggal($k->tanggal_kontrol_selanjutnya) : '-' }}</dd></div>
+                        <div><dt>Kontrol selanjutnya</dt><dd>{{ collect([$k->tanggal_kontrol_selanjutnya ? $tanggal($k->tanggal_kontrol_selanjutnya) : null, $k->keterangan_kontrol])->filter()->implode(' · ') ?: '-' }}</dd></div>
                     </dl>
                 </section>
                 <div class="pl-dialog__actions">
@@ -491,13 +491,7 @@
                                 <label class="pl-option"><input type="radio" name="perlu_rujukan" value="0" required @checked(old('perlu_rujukan') === '0')>Tidak</label>
                             </div>
                         </fieldset>
-                        <div class="pl-field">
-                            <label class="pl-field-label" for="tanggal_kontrol_selanjutnya">Tanggal kontrol selanjutnya{!! $wajib !!}</label>
-                            @include('partials.pilih-tanggal', [
-                                'id' => 'tanggal_kontrol_selanjutnya', 'name' => 'tanggal_kontrol_selanjutnya', 'nilai' => old('tanggal_kontrol_selanjutnya'), 'gaya' => 'tombol',
-                                'min' => today()->toDateString(), 'wajib' => true, 'pintasan' => \App\Models\Keluhan::PINTASAN_KONTROL,
-                            ])
-                        </div>
+                        @include('laporan-kesehatan.partials.input-kontrol')
                         <div class="pl-field pl-field--wide ik-rujukan">
                             <label class="pl-field-label" for="tempat_rujukan">Tempat rujukan <span class="text-muted">(opsional)</span></label>
                             <input class="pl-input" id="tempat_rujukan" name="tempat_rujukan" value="{{ old('tempat_rujukan') }}" maxlength="150" placeholder="Contoh: RSUD Kota Bogor" aria-describedby="tempat-rujukan-hint">

@@ -2,6 +2,7 @@
      Pakai: @include('partials.pilih-tanggal', ['id' => 'tanggal_x', 'name' => 'tanggal_x', 'nilai' => old('tanggal_x'),
                 'min' => today()->toDateString(), 'max' => null, 'wajib' => true, 'pintasan' => ['Besok' => 1, '1 minggu' => 7]])
      'gaya' => 'tombol' = tampilan tombol rentang tanggal dashboard (pil tanpa garis, selebar isi); bawaan 'isian' = kotak seperti .pl-input.
+     'bisaKosong' => true = tombol "Kosongkan" di kalender, untuk tanggal opsional.
      <label for="{{ $id }}"> menunjuk tombol chip. Teks chip (tanggal, jarak dari hari ini) ditulis skrip.
      Nilai input .pl-date__nilai diubah skrip lain → kirim event "tanggal:setel" ke input itu supaya chip ikut. --}}
 @php
@@ -25,11 +26,14 @@
             <button type="button" class="pl-icon-btn" data-geser="1" aria-label="Bulan berikutnya"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg></button>
         </div>
         <div class="kal-grid" data-grid></div>
-        @if (! empty($pintasan))
+        @if (! empty($pintasan) || ! empty($bisaKosong))
             <div class="kal-kaki kal-pintas">
-                @foreach ($pintasan as $labelPintasan => $selisihHari)
+                @foreach ($pintasan ?? [] as $labelPintasan => $selisihHari)
                     <button type="button" data-pintas="{{ $selisihHari }}">{{ $labelPintasan }}</button>
                 @endforeach
+                @if (! empty($bisaKosong))
+                    <button type="button" data-kosongkan>Kosongkan</button>
+                @endif
             </div>
         @endif
     </div>
@@ -40,6 +44,7 @@
         // Kalender satu tanggal: klik tanggal/pintasan = pilih lalu tutup; tanggal di luar min/max dinonaktifkan
         document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('[data-pilih-tanggal]').forEach((wadah) => {
             const tombol = wadah.querySelector('button.pl-date'), nilai = wadah.querySelector('.pl-date__nilai'), pop = wadah.querySelector('.kal-pop');
+            const kosongkan = pop.querySelector('[data-kosongkan]');
             const grid = pop.querySelector('[data-grid]'), judulBulan = pop.querySelector('[data-bulan]');
             const baca = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
             const iso = (d) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
@@ -59,6 +64,7 @@
                 teks.toggleAttribute('data-kosong', !pilih);
                 tombol.querySelector('[data-jarak]').textContent = pilih ? jarak(pilih) : '';
                 nilai.value = pilih ? iso(pilih) : '';
+                if (kosongkan) { kosongkan.disabled = !pilih; }
             };
             const gambar = () => {
                 judulBulan.textContent = lihat.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
@@ -94,8 +100,8 @@
                 tombol.setAttribute('aria-expanded', String(buka));
             };
             const tetapkan = (d) => {
-                pilih = d;
-                lihat = bulanDari(d);
+                pilih = d; // null = dikosongkan
+                lihat = bulanDari(d ?? hariIni);
                 tombol.removeAttribute('aria-invalid');
                 tulis();
                 nilai.dispatchEvent(new Event('change', { bubbles: true }));
@@ -105,6 +111,7 @@
 
             grid.addEventListener('click', (e) => { const b = e.target.closest('button[data-tanggal]'); if (b) { tetapkan(baca(b.dataset.tanggal)); } });
             pop.querySelectorAll('[data-pintas]').forEach((b) => b.addEventListener('click', () => tetapkan(new Date(hariIni.getFullYear(), hariIni.getMonth(), hariIni.getDate() + Number(b.dataset.pintas)))));
+            kosongkan?.addEventListener('click', () => tetapkan(null));
             pop.querySelectorAll('[data-geser]').forEach((b) => b.addEventListener('click', () => {
                 lihat = new Date(lihat.getFullYear(), lihat.getMonth() + Number(b.dataset.geser), 1);
                 gambar();

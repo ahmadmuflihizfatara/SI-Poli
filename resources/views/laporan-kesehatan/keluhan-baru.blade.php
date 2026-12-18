@@ -105,7 +105,6 @@
             ['Sedang', 'kb-parah--sedang', 'M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z', 3],
             ['Berat', 'kb-parah--berat', $ikonTanda, 1],
         ];
-        $ringan = old('status') === 'Ringan';
         // [nomor, judul, penjelasan]
         $bagian = [
             'umum' => [1, 'Informasi Umum', 'Taruna yang melapor, waktu laporan, dan pegawai pemeriksa.'],
@@ -214,15 +213,9 @@
                                         </div>
                                     </fieldset>
                                     @endunless
-                                    <div class="pl-field">
-                                        <label class="pl-field-label" for="tanggal_kontrol_selanjutnya">Tanggal kontrol selanjutnya<span data-kontrol-wajib @if ($ringan) hidden @endif>{!! $wajib !!}</span>
-                                            <span class="text-muted font-normal" data-kontrol-opsional @if (! $ringan) hidden @endif>(opsional)</span></label>
-                                        @include('partials.pilih-tanggal', [
-                                            'id' => 'tanggal_kontrol_selanjutnya', 'name' => 'tanggal_kontrol_selanjutnya', 'nilai' => old('tanggal_kontrol_selanjutnya'), 'gaya' => 'tombol',
-                                            'min' => today()->toDateString(), 'wajib' => ! $ringan, 'pintasan' => \App\Models\Keluhan::PINTASAN_KONTROL,
-                                        ])
-                                        <div class="pl-field-hint">{{ $klb ? 'Pilih tanggal taruna kontrol berikutnya.' : 'Terisi otomatis saat tingkat keparahan dipilih: Ringan 1 minggu, Sedang 3 hari, Berat besok. Keluhan ringan boleh tanpa jadwal kontrol.' }}</div>
-                                    </div>
+                                    @include('laporan-kesehatan.partials.input-kontrol', [
+                                        'petunjuk' => $klb ? null : 'Terisi otomatis saat tingkat keparahan dipilih: Ringan 1 minggu, Sedang 3 hari, Berat besok. Bisa diubah atau dikosongkan.',
+                                    ])
                                 </div>
                                 @break
                         @endswitch
@@ -326,24 +319,26 @@
             // change dari combobox tidak menggelembung ke form
             [idTaruna, document.getElementById('pemeriksa_id')].forEach((el) => el.addEventListener('change', perbarui));
 
-            // Tingkat keparahan: Ringan = kontrol opsional; tanggal kontrol diisi otomatis lewat pintasan kalender,
-            // kecuali petugas sudah memilih tanggal sendiri. Pilihan dari akun lain (pengisian bersama, isTrusted false) tidak mengisi otomatis:
-            // tanggalnya ikut terkirim dari akun itu.
+            // Tingkat keparahan mengisi tanggal kontrol otomatis lewat pintasan kalender, kecuali petugas sudah memilih / mengosongkan
+            // tanggal sendiri atau menulis keterangan kontrol. Pilihan dari akun lain (pengisian bersama, isTrusted false) tidak mengisi
+            // otomatis: tanggalnya ikut terkirim dari akun itu.
             const wadahKontrol = document.getElementById('tanggal_kontrol_selanjutnya').closest('[data-pilih-tanggal]');
-            const nilaiKontrol = wadahKontrol.querySelector('.pl-date__nilai');
-            let kontrolOtomatis = null;
+            const nilaiKontrol = wadahKontrol.querySelector('.pl-date__nilai'), keteranganKontrol = document.getElementById('keterangan_kontrol');
+            let kontrolOtomatis = '';
             form.addEventListener('change', (e) => {
-                if (e.target.name !== 'status') { return; }
-                const ringan = e.target.value === 'Ringan';
-                nilaiKontrol.required = !ringan;
-                document.querySelector('[data-kontrol-wajib]').hidden = ringan;
-                document.querySelector('[data-kontrol-opsional]').hidden = !ringan;
-                if (e.isTrusted && (!nilaiKontrol.value || nilaiKontrol.value === kontrolOtomatis)) {
-                    wadahKontrol.querySelector(`[data-pintas="${e.target.dataset.hariKontrol}"]`).click();
-                    kontrolOtomatis = nilaiKontrol.value;
-                    e.target.focus();
-                }
+                if (e.target.name !== 'status' || !e.isTrusted || keteranganKontrol.value || nilaiKontrol.value !== kontrolOtomatis) { return; }
+                wadahKontrol.querySelector(`[data-pintas="${e.target.dataset.hariKontrol}"]`).click();
+                kontrolOtomatis = nilaiKontrol.value;
+                e.target.focus();
                 perbarui();
+            });
+            // Keterangan waktu dari saran ("Belum ditentukan", "3 bulan dari sekarang") menggantikan tanggal yang terisi otomatis, agar keduanya tidak bertentangan
+            const saranKontrol = [...keteranganKontrol.list.options].map((o) => o.value.toLowerCase());
+            keteranganKontrol.addEventListener('change', (e) => {
+                if (!e.isTrusted || !kontrolOtomatis || nilaiKontrol.value !== kontrolOtomatis || !saranKontrol.includes(keteranganKontrol.value.trim().toLowerCase())) { return; }
+                nilaiKontrol.value = kontrolOtomatis = '';
+                nilaiKontrol.dispatchEvent(new Event('tanggal:setel'));
+                nilaiKontrol.dispatchEvent(new Event('change', { bubbles: true }));
             });
 
             // Batal/Kembali: minta konfirmasi bila form sudah diisi. Setelah gagal validasi isian lama selalu dianggap sudah diisi.

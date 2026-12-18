@@ -45,7 +45,7 @@ class KejadianLuarBiasaTest extends TestCase
         $this->get(route('klb.keluhan.create', $klb))->assertOk()->assertSee('Tambahkan Keluhan Baru')->assertSee($taruna->nama)
             ->assertSee(route('klb.keluhan.store', $klb))->assertDontSee('name="status"', false);
         $this->post(route('klb.keluhan.store', $klb), ['taruna_id' => 999] + $keluhan)->assertSessionHasErrors('taruna_id');
-        $this->post(route('klb.keluhan.store', $klb), ['tanggal_kontrol_selanjutnya' => null] + $keluhan)->assertSessionHasErrors('tanggal_kontrol_selanjutnya');
+        $this->post(route('klb.keluhan.store', $klb), ['tanggal_kontrol_selanjutnya' => today()->subDay()->toDateString()] + $keluhan)->assertSessionHasErrors('tanggal_kontrol_selanjutnya');
         $this->post(route('klb.keluhan.store', $klb), $keluhan)->assertSessionHasNoErrors()->assertRedirect(route('klb.show', $klb));
         $k = $klb->keluhan()->sole();
         $this->assertSame($taruna->only(['nama', 'npm', 'kelas', 'tingkat', 'jenis_kelamin', 'kamar']), $k->only(['nama', 'npm', 'kelas', 'tingkat', 'jenis_kelamin', 'kamar']));
@@ -58,6 +58,11 @@ class KejadianLuarBiasaTest extends TestCase
         $this->post(route('klb.keluhan.kontrol', [$klb, $k]), $kontrol)->assertRedirect(route('klb.keluhan.show', [$klb, $k]));
         $terakhir = $k->kontrolTerakhir()->sole();
         $this->assertSame(['Oralit', today()->addDay()->toDateString()], [$k->fresh()->terapi, $k->fresh()->tanggal_kontrol_selanjutnya->toDateString()]);
+        // tanggal kontrol opsional, keterangannya tampil di tabel KLB
+        $this->travel(1)->minutes();
+        $this->post(route('klb.keluhan.kontrol', [$klb, $k]), ['tanggal_kontrol_selanjutnya' => '', 'keterangan_kontrol' => 'Belum ditentukan'] + $kontrol)->assertSessionHasNoErrors();
+        $this->assertNull($k->fresh()->tanggal_kontrol_selanjutnya);
+        $this->get(route('klb.show', $klb))->assertOk()->assertSee('data-kontrol="tanpa"', false)->assertSee('Belum ditentukan');
         $this->patch(route('klb.keluhan.kontrol.rujukan', [$klb, $k, $terakhir]), ['tempat_rujukan' => 'RSUD Kota'])->assertRedirect();
         $this->assertSame('RSUD Kota', $terakhir->fresh()->tempat_rujukan);
         $this->get(route('klb.show', $klb))->assertSee($taruna->nama)->assertSee('Diare berkurang')->assertSee('Kejadian Luar Biasa Selesai');
@@ -79,7 +84,7 @@ class KejadianLuarBiasaTest extends TestCase
         $lain = KejadianLuarBiasa::create(['nama' => 'Influenza', 'deskripsi' => 'Demam']);
         $this->get(route('klb.keluhan.show', [$lain, $k]))->assertNotFound();
 
-        $this->assertSame(['Tambah', 'Tambah', 'Edit', 'Edit', 'Edit'], LogAktivitas::orderBy('id')->pluck('aksi')->all());
+        $this->assertSame(['Tambah', 'Tambah', 'Edit', 'Edit', 'Edit', 'Edit'], LogAktivitas::orderBy('id')->pluck('aksi')->all());
         $this->assertSame(['Kejadian Luar Biasa'], LogAktivitas::distinct()->pluck('sumber_daya')->all());
 
         $perawat = User::factory()->create(['role' => 'perawat']);

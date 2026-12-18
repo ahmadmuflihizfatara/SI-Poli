@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
-    'taruna_id', 'created_by', 'pemeriksa_id', 'tanggal_awal', 'waktu_laporan', 'tanggal_kontrol_selanjutnya', 'keluhan', 'terapi', 'hasil_pemeriksaan',
+    'taruna_id', 'created_by', 'pemeriksa_id', 'tanggal_awal', 'waktu_laporan', 'tanggal_kontrol_selanjutnya', 'keterangan_kontrol', 'keluhan', 'terapi', 'hasil_pemeriksaan',
     'status', 'status_pemulihan', 'tekanan_darah', 'suhu', 'nadi', 'saturasi', 'pernapasan',
     'skala_nyeri', 'ruang_kelas', 'ruang_kamar', 'keterangan',
 ])]
@@ -48,6 +49,15 @@ class Keluhan extends Model
 
     /** Pintasan di kalender tanggal kontrol selanjutnya: label => selisih hari dari hari ini. */
     public const PINTASAN_KONTROL = ['Besok' => 1, '3 hari lagi' => 3, '4 hari lagi' => 4, '5 hari lagi' => 5, '1 minggu' => 7];
+
+    /** Isian jadwal kontrol: tanggal dan keterangan sama-sama opsional; batas 1 tahun mencegah salah ketik tahun ekstrem (WSTG-BUSL-07). */
+    public const ATURAN_KONTROL = [
+        'tanggal_kontrol_selanjutnya' => 'nullable|date|after_or_equal:today|before_or_equal:+1 year',
+        'keterangan_kontrol' => 'nullable|string|max:150',
+    ];
+
+    /** Saran isian keterangan kontrol; petugas tetap bebas mengetik teks lain. */
+    public const SARAN_KETERANGAN_KONTROL = ['Belum ditentukan', '1 bulan dari sekarang', '3 bulan dari sekarang', '6 bulan dari sekarang'];
 
     protected $table = 'keluhan';
 
@@ -97,6 +107,16 @@ class Keluhan extends Model
             'pernapasan' => $data['pernapasan'] ?? null,
             'skala_nyeri' => $data['skala_nyeri'] ?? null,
         ];
+    }
+
+    /** Jadwal kontrol selanjutnya untuk log: "31-10-2026 (bawa hasil lab)", keterangannya saja, atau "tanpa jadwal kontrol". */
+    public static function teksKontrol(?CarbonInterface $tanggal, ?string $keterangan): string
+    {
+        if (! $tanggal) {
+            return $keterangan ? "kontrol selanjutnya {$keterangan}" : 'tanpa jadwal kontrol';
+        }
+
+        return 'kontrol selanjutnya '.$tanggal->format('d-m-Y').($keterangan ? " ({$keterangan})" : '');
     }
 
     /**
