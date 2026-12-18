@@ -32,6 +32,8 @@ class StoreKeluhanRequest extends FormRequest
             'keterangan' => 'nullable|string|max:2000',
             'status' => 'required|in:Ringan,Sedang,Berat',
             ...Keluhan::ATURAN_KONTROL,
+            'perlu_rujukan' => 'nullable|in:1,0',
+            'tempat_rujukan' => 'nullable|string|max:150',
         ];
     }
 

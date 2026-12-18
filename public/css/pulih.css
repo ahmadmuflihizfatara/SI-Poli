@@ -207,6 +207,9 @@ body .pl-segment > [aria-current]:hover, body .pl-segment > [aria-pressed="true"
 textarea.pl-input { min-height: 7.5rem; resize: vertical; }
 /* textarea satu baris yang tingginya ikut isi (mis. terapi/obat) */
 /* Pilihan waktu minum obat (sebelum/sesudah makan/lainnya); isian keterangan muncul bila "Lainnya" dipilih */
+/* tempat rujukan (partial input-rujukan) muncul hanya bila "Perlu" dipilih */
+.pl-field.pl-rujukan { display: none; }
+form:has([name="perlu_rujukan"][value="1"]:checked) .pl-field.pl-rujukan { display: flex; }
 .pl-obat-waktu { grid-column: 1 / -1; }
 .pl-obat-waktu .pl-option { min-height: 2.25rem; padding: 0 .875rem; }
 .pl-obat-lain { display: none; }
@@ -512,6 +515,45 @@ a.pl-panel:hover { box-shadow: var(--shadow-lg); }
 .pl-sukses--gagal .pl-sukses__ikon::after { animation-name: pl-hapus-denyut; animation-delay: .9s; }
 .pl-sukses--gagal .pl-sukses__ikon path { animation-duration: .2s; animation-delay: .5s; }
 .pl-sukses--gagal .pl-sukses__ikon path + path { animation-delay: .7s; }
+/* varian keluhan baru: papan klip jatuh memantul, tulisan tergores, plus muncul di pojok; tanda plus melayang naik di belakang ikon */
+.pl-sukses--keluhan[open] { animation: pl-jatuh .6s cubic-bezier(.3, 1.5, .5, 1); }
+.pl-sukses--keluhan .pl-sukses__logo { animation: pl-jatuh .55s cubic-bezier(.3, 1.6, .5, 1) .2s backwards; }
+.pl-sukses--keluhan .papan { animation-delay: .35s; }
+.pl-sukses--keluhan .tulis { animation-duration: .22s; animation-delay: .75s; }
+.pl-sukses--keluhan .tulis + .tulis { animation-delay: .95s; }
+.pl-sukses--keluhan .plus { stroke-width: 2.25; transform-box: view-box; transform-origin: 17.5px 17.5px; animation: pl-gambar .2s ease-out 1.15s forwards, pl-plus-muncul .45s cubic-bezier(.2, 1.8, .4, 1) 1.15s backwards; }
+.pl-efek-plus { position: absolute; left: 50%; top: 50%; z-index: -1; width: 1.5rem; height: 1.5rem; color: var(--primary-400); opacity: 0; animation: pl-melayang 1.7s ease-out calc(.6s + var(--t)) forwards;
+                background: linear-gradient(currentColor, currentColor) center / 100% .4rem no-repeat, linear-gradient(currentColor, currentColor) center / .4rem 100% no-repeat; }
+/* varian catat kontrol: hati koral berdetak dua kali dua ketukan, garis EKG berjalan melintasi kartu di belakang ikon */
+.pl-sukses--kontrol[open] { animation: pl-geser-masuk .45s cubic-bezier(.2, 1.1, .4, 1); }
+.pl-sukses--kontrol .pl-sukses__ikon { background: var(--secondary-50); color: var(--secondary-500); }
+.pl-sukses--kontrol .pl-sukses__logo { animation: pl-detak .9s ease-in-out .95s 3; } /* di logo, bukan lingkaran: lingkaran yang ditransformasi membuat garis EKG tampil di depannya */
+.pl-sukses--kontrol .pl-sukses__ikon::after { animation: pl-kontrol-denyut .9s ease-out 1s 3; }
+.pl-sukses--kontrol .hati { animation-duration: .55s; animation-delay: .2s; }
+.pl-sukses--kontrol .detak { animation-duration: .4s; animation-delay: .65s; }
+.pl-sukses .pl-efek-ekg { position: absolute; left: 50%; top: 50%; z-index: -1; width: min(26rem, calc(100vw - 2rem)); height: auto; transform: translate(-50%, -50%); color: var(--secondary-300); }
+.pl-sukses .pl-efek-ekg path { stroke-dasharray: 26 100; stroke-dashoffset: 26; animation: pl-ekg 1.35s linear .5s 2 both; }
+/* varian sembuh: perisai terisi hijau, centang putih, sinar emas berputar di belakang, konfeti jatuh melewati kartu */
+.pl-sukses--sembuh[open] { animation: pl-mekar .55s cubic-bezier(.2, 1.5, .4, 1); }
+.pl-sukses--sembuh .pl-sukses__ikon { background: var(--tertiary-50); }
+.pl-sukses--sembuh .pl-sukses__ikon::after { animation-name: pl-sembuh-denyut; animation-delay: 1s; }
+.pl-sukses--sembuh .perisai { fill: var(--strong); animation: pl-gambar .5s ease-out .15s forwards, pl-isi .35s ease-out .6s backwards; }
+.pl-sukses--sembuh .centang { stroke: var(--on-primary); stroke-width: 2; animation-delay: .95s; }
+.pl-efek-sinar { position: absolute; inset: -3.25rem; z-index: -1; border-radius: var(--radius-full); opacity: 0; background: repeating-conic-gradient(var(--tertiary-500) 0 10deg, transparent 10deg 30deg);
+                 -webkit-mask: radial-gradient(closest-side, #000 45%, transparent); mask: radial-gradient(closest-side, #000 45%, transparent); animation: pl-sinar 3.4s ease-out .6s forwards; }
+.pl-efek-konfeti { position: absolute; left: 50%; top: -5rem; width: .5rem; height: .8rem; border-radius: 2px; background: var(--w); opacity: 0; pointer-events: none; animation: pl-konfeti 2s cubic-bezier(.3, .3, .6, 1) calc(.75s + var(--t)) forwards; }
+@keyframes pl-jatuh { from { opacity: 0; transform: translateY(-3rem); } }
+@keyframes pl-plus-muncul { from { transform: scale(0) rotate(-90deg); } }
+@keyframes pl-melayang { from { opacity: 0; transform: translate(calc(-50% + var(--x)), 1rem) scale(.3); } 25% { opacity: 1; } to { opacity: 0; transform: translate(calc(-50% + var(--x) * 1.35), -6rem) scale(var(--s)); } }
+@keyframes pl-geser-masuk { from { opacity: 0; transform: translateX(3rem); } }
+@keyframes pl-detak { 14%, 42% { scale: 1.12; } 28%, 60% { scale: 1; } }
+@keyframes pl-kontrol-denyut { from { box-shadow: 0 0 0 0 rgb(216 105 63 / .35); } to { box-shadow: 0 0 0 1.25rem rgb(216 105 63 / 0); } }
+@keyframes pl-ekg { to { stroke-dashoffset: -100; } }
+@keyframes pl-mekar { from { opacity: 0; transform: scale(.6); } }
+@keyframes pl-isi { from { fill: transparent; } }
+@keyframes pl-sembuh-denyut { from { box-shadow: 0 0 0 0 rgb(244 207 87 / .6); } to { box-shadow: 0 0 0 1.5rem rgb(244 207 87 / 0); } }
+@keyframes pl-sinar { from { opacity: 0; transform: scale(.4); } 20% { opacity: .75; transform: scale(1) rotate(20deg); } 70% { opacity: .6; } to { opacity: .25; transform: rotate(90deg); } }
+@keyframes pl-konfeti { from { opacity: 0; transform: translate(calc(-50% + var(--x)), 0); } 10%, 75% { opacity: 1; } to { opacity: 0; transform: translate(calc(-50% + var(--x)), 24rem) rotate(var(--r)); } }
 @keyframes pl-tolak-geleng { 15%, 55% { translate: -10px 0; } 35%, 75% { translate: 10px 0; } 90% { translate: -4px 0; } }
 @keyframes pl-hapus-denyut { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 35%, transparent); } to { box-shadow: 0 0 0 1.25rem transparent; } }
 @keyframes pl-sukses-masuk { from { opacity: 0; transform: translateY(1.5rem) scale(.9); } }
@@ -521,7 +563,8 @@ a.pl-panel:hover { box-shadow: var(--shadow-lg); }
 @keyframes pl-serpih { from { opacity: 1; transform: translate(-50%, -50%); } to { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(var(--r)); } }
 @media (prefers-reduced-motion: reduce) {
   .pl-sukses[open], .pl-sukses[open]::backdrop, .pl-sukses .pl-sukses__ikon, .pl-sukses .pl-sukses__ikon::before, .pl-sukses .pl-sukses__ikon::after, .pl-sukses__serpih { animation: none; }
-  .pl-sukses .pl-sukses__ikon :is(circle, path) { animation: none; stroke-dashoffset: 0; }
+  .pl-sukses .pl-sukses__logo, .pl-sukses .pl-sukses__ikon :is(circle, path) { animation: none; stroke-dashoffset: 0; }
+  .pl-efek-plus, .pl-efek-sinar, .pl-efek-konfeti, .pl-sukses .pl-efek-ekg { display: none; }
 }
 
 /* ---------- Popup galat isian (pengganti gelembung bawaan browser; skrip di partials/head) ----------

@@ -112,7 +112,8 @@ class KlbController extends Controller
         ]);
 
         // baris pertama Riwayat Kontrol = data saat keluhan dilaporkan (sama dengan Laporan Kesehatan)
-        $kontrolAwal = $keluhan->kontrol()->make($isian + [
+        $rujukan = Keluhan::rujukanDariIsian($data);
+        $kontrolAwal = $keluhan->kontrol()->make($isian + $rujukan + [
             'tanggal_kontrol' => $waktuLaporan->toDateString(),
             'hasil_kontrol' => $data['hasil_pemeriksaan'] ?? $data['keluhan'],
         ]);
@@ -120,9 +121,13 @@ class KlbController extends Controller
         $kontrolAwal->save();
 
         LogAktivitas::catat('Tambah', self::SUMBER_LOG,
-            "Keluhan taruna {$keluhan->nama} ditambahkan pada KLB {$klb->nama} oleh pemeriksa {$keluhan->pemeriksa->nama}: {$keluhan->keluhan}, terapi {$keluhan->terapi}.");
+            "Keluhan taruna {$keluhan->nama} ditambahkan pada KLB {$klb->nama} oleh pemeriksa {$keluhan->pemeriksa->nama}: {$keluhan->keluhan}, terapi {$keluhan->terapi}".Keluhan::teksRujukan(...array_values($rujukan)).'.');
 
-        return redirect()->route('klb.show', $klb)->with('status', "Keluhan {$keluhan->nama} berhasil ditambahkan.");
+        return redirect()->route('klb.show', $klb)->with('popup', [
+            'nada' => 'keluhan',
+            'judul' => 'Keluhan tercatat',
+            'pesan' => "Keluhan {$keluhan->nama} sudah masuk {$klb->nama}".Keluhan::teksRujukan(...array_values($rujukan)).'.',
+        ]);
     }
 
     /** Tampilan sama dengan Informasi Keluhan di Laporan Kesehatan. */
@@ -147,9 +152,13 @@ class KlbController extends Controller
         $keluhan->update($kontrol->only('terapi', 'tanggal_kontrol_selanjutnya', 'keterangan_kontrol'));
         LogAktivitas::catat('Edit', self::SUMBER_LOG,
             "Keluhan taruna {$keluhan->nama} pada KLB {$klb->nama} diperbarui dengan hasil kontrol {$kontrol->hasil_kontrol} oleh {$kontrol->pemeriksa->nama}, terapi {$kontrol->terapi}, "
-            .Keluhan::teksKontrol($keluhan->tanggal_kontrol_selanjutnya, $keluhan->keterangan_kontrol).($kontrol->perlu_rujukan ? ', perlu rujukan'.($kontrol->tempat_rujukan ? " ke {$kontrol->tempat_rujukan}" : '') : '').'.');
+            .Keluhan::teksKontrol($keluhan->tanggal_kontrol_selanjutnya, $keluhan->keterangan_kontrol).Keluhan::teksRujukan($kontrol->perlu_rujukan, $kontrol->tempat_rujukan).'.');
 
-        return redirect()->route('klb.keluhan.show', [$klb, $keluhan])->with('status', 'Hasil kontrol berhasil disimpan.');
+        return redirect()->route('klb.keluhan.show', [$klb, $keluhan])->with('popup', [
+            'nada' => 'kontrol',
+            'judul' => 'Hasil kontrol tersimpan',
+            'pesan' => "Kondisi terbaru {$keluhan->nama} sudah masuk Riwayat Kontrol.",
+        ]);
     }
 
     /** Isi atau perbarui tempat rujukan sebuah kontrol yang dirujuk, setelah tempatnya jelas. */

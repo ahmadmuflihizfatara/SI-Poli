@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Keluhan;
 use App\Models\LogAktivitas;
 use App\Models\Pegawai;
+use App\Models\RiwayatKontrol;
 use App\Models\Taruna;
 use App\Models\User;
 use Database\Seeders\PegawaiSeeder;
@@ -245,6 +246,38 @@ class LaporanKesehatanTest extends TestCase
             // isian popup terisi ulang: keterangan selain pilihan baku tampil sebagai "Lainnya"
             ->assertSee('name="obat[1][waktu]" value="Lainnya" data-waktu-obat checked', false)
             ->assertSee('value="Saat nyeri"', false);
+    }
+
+    public function test_keluhan_baru_bisa_langsung_dirujuk_ke_luar_poliklinik(): void
+    {
+        $this->seed(TarunaSeeder::class);
+        $this->actingAs(User::factory()->create());
+
+        $this->post(route('laporan-kesehatan.store'), $this->isianKeluhan(['perlu_rujukan' => '1', 'tempat_rujukan' => 'RSUD Kota Bogor']))->assertSessionHasNoErrors();
+        $keluhan = Keluhan::sole();
+        $kontrolAwal = $keluhan->riwayatKontrol()->sole();
+        $this->assertSame([true, 'RSUD Kota Bogor'], [$kontrolAwal->perlu_rujukan, $kontrolAwal->tempat_rujukan]);
+        $this->assertStringContainsString('perlu rujukan ke RSUD Kota Bogor', LogAktivitas::sole()->pesan);
+        $this->get(route('laporan-kesehatan.show', $keluhan))->assertSeeInOrder(['Riwayat Kontrol', 'Dirujuk', 'RSUD Kota Bogor']);
+
+        // tidak dirujuk: tempat yang terlanjur terisi dibuang
+        $this->post(route('laporan-kesehatan.store'), $this->isianKeluhan(['perlu_rujukan' => '0', 'tempat_rujukan' => 'RSUD']))->assertSessionHasNoErrors();
+        $terakhir = RiwayatKontrol::latest('id')->first();
+        $this->assertSame([false, null], [$terakhir->perlu_rujukan, $terakhir->tempat_rujukan]);
+    }
+
+    public function test_tambah_kontrol_dan_sembuh_menampilkan_popup_berbeda(): void
+    {
+        $this->seed(TarunaSeeder::class);
+        $this->actingAs(User::factory()->create());
+
+        $this->followingRedirects()->post(route('laporan-kesehatan.store'), $this->isianKeluhan())->assertOk()->assertSee('pl-sukses--keluhan', false)->assertSee('pl-efek-plus', false);
+        $keluhan = Keluhan::sole();
+        $this->followingRedirects()->post(route('laporan-kesehatan.kontrol.update', $keluhan), [
+            'hasil_pemeriksaan' => 'Membaik', 'pemeriksa_id' => $keluhan->pemeriksa_id, 'obat' => [['nama' => 'Paracetamol']], 'perlu_rujukan' => '0',
+        ])->assertOk()->assertSee('pl-sukses--kontrol', false)->assertSee('pl-efek-ekg', false);
+        $this->followingRedirects()->from(route('laporan-kesehatan.show', $keluhan))->patch(route('laporan-kesehatan.toggle-sembuh', $keluhan))
+            ->assertOk()->assertSee('pl-sukses--sembuh', false)->assertSee('pl-efek-konfeti', false);
     }
 
     public function test_tempat_rujukan_opsional_saat_kontrol_dan_bisa_diisi_kemudian(): void

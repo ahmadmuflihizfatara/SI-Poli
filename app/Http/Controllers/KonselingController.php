@@ -79,7 +79,11 @@ class KonselingController extends Controller
         LogAktivitas::catat('Tambah', self::SUMBER_LOG,
             "Keluhan psikologi taruna {$konseling->taruna->nama} ditambahkan oleh pemeriksa {$konseling->pemeriksa->nama}: {$konseling->keluhan}, terapi {$konseling->terapi}, {$this->ringkasLanjut($konseling)}.");
 
-        return redirect()->route('laporan-kesehatan.index')->with('status', 'Keluhan psikologi berhasil ditambahkan.');
+        return redirect()->route('laporan-kesehatan.index')->with('popup', [
+            'nada' => 'keluhan',
+            'judul' => 'Keluhan tercatat',
+            'pesan' => "Keluhan psikologi {$konseling->taruna->nama} sudah masuk Laporan Kesehatan.",
+        ]);
     }
 
     public function show(KeluhanPsikologi $konseling): View

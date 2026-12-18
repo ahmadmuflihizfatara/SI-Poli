@@ -94,7 +94,7 @@ class KolaborasiTest extends TestCase
         $this->sinkron($b, $tokenB);
 
         $this->actingAs($a)->post(route('laporan-kesehatan.store'), $this->isianKeluhan() + ['_kolab' => $tokenA])
-            ->assertRedirect(route('laporan-kesehatan.index'))->assertSessionHas('status', 'Keluhan baru berhasil ditambahkan.');
+            ->assertRedirect(route('laporan-kesehatan.index'))->assertSessionHas('popup.nada', 'keluhan');
         $this->sinkron($b, $tokenB, ['since' => 99])->assertJsonPath('simpan', $a->name);
         $this->actingAs($b)->post(route('laporan-kesehatan.store'), $this->isianKeluhan() + ['_kolab' => $tokenB])
             ->assertRedirect(route('laporan-kesehatan.index'))->assertSessionHas('status', "Keluhan ini sudah disimpan oleh {$a->name}.");

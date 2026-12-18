@@ -64,9 +64,7 @@ class StoreKontrolRequest extends FormRequest
             'hasil_kontrol' => $data['hasil_pemeriksaan'],
             ...Keluhan::kondisiDariIsian($data),
             'terapi' => Keluhan::terapiDariObat($data['obat']),
-            'perlu_rujukan' => (bool) $data['perlu_rujukan'],
-            // tempat rujukan hanya berarti bila memang dirujuk
-            'tempat_rujukan' => $data['perlu_rujukan'] ? ($data['tempat_rujukan'] ?? null) : null,
+            ...Keluhan::rujukanDariIsian($data),
             'tanggal_kontrol_selanjutnya' => $data['tanggal_kontrol_selanjutnya'] ?? null,
             'keterangan_kontrol' => $data['keterangan_kontrol'] ?? null,
         ];

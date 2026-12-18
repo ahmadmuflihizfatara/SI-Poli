@@ -110,7 +110,7 @@
             'umum' => [1, 'Informasi Umum', 'Taruna yang melapor, waktu laporan, dan pegawai pemeriksa.'],
             'kondisi' => [2, 'Kondisi Kesehatan', 'Tanda vital saat taruna diperiksa.'],
             'keluhan' => [3, 'Informasi Keluhan', 'Keluhan, terapi, dan hasil pemeriksaan.'],
-            'lanjut' => [4, 'Tindak Lanjut', $klb ? 'Jadwal kontrol berikutnya.' : 'Tingkat keparahan dan jadwal kontrol berikutnya.'],
+            'lanjut' => [4, 'Tindak Lanjut', $klb ? 'Jadwal kontrol berikutnya dan rujukan.' : 'Tingkat keparahan, jadwal kontrol berikutnya, dan rujukan.'],
         ];
     @endphp
 
@@ -199,7 +199,7 @@
                                 @break
 
                             @case('lanjut')
-                                <div @class(['pl-fields', 'kb-lanjut' => ! $klb])>
+                                <div class="pl-fields kb-lanjut">
                                     @unless ($klb)
                                     <fieldset class="pl-field">
                                         <legend class="mb-2">Tingkat keparahan{!! $wajib !!}</legend>
@@ -216,6 +216,7 @@
                                     @include('laporan-kesehatan.partials.input-kontrol', [
                                         'petunjuk' => $klb ? null : 'Terisi otomatis saat tingkat keparahan dipilih: Ringan 1 minggu, Sedang 3 hari, Berat besok. Bisa diubah atau dikosongkan.',
                                     ])
+                                    @include('laporan-kesehatan.partials.input-rujukan', ['bawaan' => '0'])
                                 </div>
                                 @break
                         @endswitch

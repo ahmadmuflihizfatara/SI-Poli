@@ -46,7 +46,8 @@ class KejadianLuarBiasaTest extends TestCase
             ->assertSee(route('klb.keluhan.store', $klb))->assertDontSee('name="status"', false);
         $this->post(route('klb.keluhan.store', $klb), ['taruna_id' => 999] + $keluhan)->assertSessionHasErrors('taruna_id');
         $this->post(route('klb.keluhan.store', $klb), ['tanggal_kontrol_selanjutnya' => today()->subDay()->toDateString()] + $keluhan)->assertSessionHasErrors('tanggal_kontrol_selanjutnya');
-        $this->post(route('klb.keluhan.store', $klb), $keluhan)->assertSessionHasNoErrors()->assertRedirect(route('klb.show', $klb));
+        $this->post(route('klb.keluhan.store', $klb), $keluhan + ['perlu_rujukan' => '1', 'tempat_rujukan' => 'RS Salak'])->assertSessionHasNoErrors()->assertRedirect(route('klb.show', $klb))->assertSessionHas('popup.nada', 'keluhan');
+        $this->assertSame([true, 'RS Salak'], array_values($klb->keluhan()->sole()->kontrol()->sole()->only('perlu_rujukan', 'tempat_rujukan')));
         $k = $klb->keluhan()->sole();
         $this->assertSame($taruna->only(['nama', 'npm', 'kelas', 'tingkat', 'jenis_kelamin', 'kamar']), $k->only(['nama', 'npm', 'kelas', 'tingkat', 'jenis_kelamin', 'kamar']));
         $this->assertSame(['120/80', $pemeriksa->id, null], [$k->tekanan_darah, $k->pemeriksa_id, $k->status]);

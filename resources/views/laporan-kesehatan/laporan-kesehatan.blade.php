@@ -99,6 +99,8 @@
         $warnaLencana = ['Ringan' => '#2f7366', 'Sedang' => '#f4cf57', 'Berat' => '#b4492a'];
         // warna tingkat sakit = warna Ringan/Sedang/Berat di dashboard
         $warnaStatus = ['Ringan' => '#6fa89d', 'Sedang' => '#f4cf57', 'Berat' => '#d8693f'];
+        // kolom NPM selebar NPM terpanjang (1ch = lebar satu angka), jadi nomornya tidak turun baris
+        $hurufNpm = (int) $laporan->max(fn ($r) => mb_strlen((string) $r->taruna->npm));
         // [judul, lebar kolom (px desain / 16), rata tengah]
         $kolom = [
             ['Nama', 8, false], ['NPM', 5.25, true], ['Tingkat', 5.5, true],
@@ -159,9 +161,9 @@
         <div class="pl-table-wrap">
             <table class="pl-table lk">
                 <colgroup>
-                    @foreach ($kolom as [, $lebar])
+                    @foreach ($kolom as [$judul, $lebar])
                         {{-- batas bawah px: huruf tabel minimal 14px, jadi kolom tidak boleh ikut menyusut di layar kecil (badge tidak terpotong) --}}
-                        <col style="width: max({{ $lebar }}rem, {{ $lebar * 15 }}px)">
+                        <col style="width: max({{ $lebar }}rem, {{ $lebar * 15 }}px{{ $judul === 'NPM' ? ", calc({$hurufNpm}ch + 1.25rem)" : '' }})">
                     @endforeach
                 </colgroup>
                 <thead>
@@ -209,7 +211,7 @@
                                     @endif
                                 </div>
                             </td>
-                            <td class="c tabular-nums">{{ $r->taruna->npm }}</td>
+                            <td class="c tabular-nums whitespace-nowrap">{{ $r->taruna->npm }}</td>
                             <td class="c">{{ $r->taruna->tingkat }}</td>
                             {{-- penanda per keluhan: tampil di sini bila sel nama tergabung (penanda sel nama hanya mewakili baris pertama) --}}
                             <td>

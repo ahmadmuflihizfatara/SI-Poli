@@ -83,7 +83,8 @@ class KeluhanController extends Controller
 
         $taruna = Taruna::findOrFail($data['taruna_id']);
 
-        $keluhan = DB::transaction(function () use ($taruna, $data, $waktuLaporan): Keluhan {
+        $rujukan = Keluhan::rujukanDariIsian($data);
+        $keluhan = DB::transaction(function () use ($taruna, $data, $waktuLaporan, $rujukan): Keluhan {
             $keluhan = Keluhan::create([
                 'taruna_id' => $taruna->id,
                 'created_by' => auth()->id(),
@@ -110,6 +111,7 @@ class KeluhanController extends Controller
                 'hasil_kontrol' => $data['hasil_pemeriksaan'] ?? $data['keluhan'],
                 ...Keluhan::kondisiDariIsian($data),
                 'terapi' => $data['terapi'],
+                ...$rujukan,
                 'tanggal_kontrol_selanjutnya' => $data['tanggal_kontrol_selanjutnya'] ?? null,
                 'keterangan_kontrol' => $data['keterangan_kontrol'] ?? null,
             ]);
@@ -121,10 +123,14 @@ class KeluhanController extends Controller
 
         LogAktivitas::catat('Tambah', self::SUMBER_LOG,
             "Keluhan baru taruna {$keluhan->taruna->nama} ditambahkan oleh pemeriksa {$keluhan->pemeriksa->nama}: {$data['keluhan']}, status {$data['status']}, terapi {$data['terapi']}, "
-            .Keluhan::teksKontrol($keluhan->tanggal_kontrol_selanjutnya, $keluhan->keterangan_kontrol).'.',
+            .Keluhan::teksKontrol($keluhan->tanggal_kontrol_selanjutnya, $keluhan->keterangan_kontrol).Keluhan::teksRujukan(...array_values($rujukan)).'.',
             $keluhan->id);
 
-        return redirect()->route('laporan-kesehatan.index')->with('status', 'Keluhan baru berhasil ditambahkan.');
+        return redirect()->route('laporan-kesehatan.index')->with('popup', [
+            'nada' => 'keluhan',
+            'judul' => 'Keluhan tercatat',
+            'pesan' => "Keluhan {$taruna->nama} sudah masuk Laporan Kesehatan".Keluhan::teksRujukan(...array_values($rujukan)).'.',
+        ]);
     }
 
     public function show(Keluhan $keluhan): View
@@ -147,7 +153,11 @@ class KeluhanController extends Controller
         LogAktivitas::catat('Edit', self::SUMBER_LOG,
             "Status pemulihan taruna {$keluhan->taruna->nama} diubah dari {$lama} menjadi Sembuh.", $keluhan->id);
 
-        return back()->with('status', 'Status pemulihan taruna diperbarui.');
+        return back()->with('popup', [
+            'nada' => 'sembuh',
+            'judul' => 'Dinyatakan sembuh',
+            'pesan' => "{$keluhan->taruna->nama} sudah pulih. Keluhannya tetap tampil di tabel laporan selama 24 jam.",
+        ]);
     }
 
     public function updateKontrol(StoreKontrolRequest $request, Keluhan $keluhan)
@@ -165,10 +175,14 @@ class KeluhanController extends Controller
         $terapi = $terapiLama === $kontrol->terapi ? "terapi tetap {$kontrol->terapi}" : "terapi diubah dari {$terapiLama} menjadi {$kontrol->terapi}";
         LogAktivitas::catat('Edit', self::SUMBER_LOG,
             "Keluhan taruna {$keluhan->taruna->nama} diperbarui dengan hasil kontrol {$kontrol->hasil_kontrol} oleh {$kontrol->pemeriksa->nama}, {$terapi}, "
-            .Keluhan::teksKontrol($keluhan->tanggal_kontrol_selanjutnya, $keluhan->keterangan_kontrol).($kontrol->perlu_rujukan ? ', perlu rujukan'.($kontrol->tempat_rujukan ? " ke {$kontrol->tempat_rujukan}" : '') : '').'.',
+            .Keluhan::teksKontrol($keluhan->tanggal_kontrol_selanjutnya, $keluhan->keterangan_kontrol).Keluhan::teksRujukan($kontrol->perlu_rujukan, $kontrol->tempat_rujukan).'.',
             $keluhan->id);
 
-        return redirect()->route('laporan-kesehatan.show', $keluhan)->with('status', 'Hasil kontrol berhasil disimpan.');
+        return redirect()->route('laporan-kesehatan.show', $keluhan)->with('popup', [
+            'nada' => 'kontrol',
+            'judul' => 'Hasil kontrol tersimpan',
+            'pesan' => "Kondisi terbaru {$keluhan->taruna->nama} sudah masuk Riwayat Kontrol.",
+        ]);
     }
 
     /** Isi atau perbarui tempat rujukan sebuah kontrol yang dirujuk, setelah tempatnya jelas. */

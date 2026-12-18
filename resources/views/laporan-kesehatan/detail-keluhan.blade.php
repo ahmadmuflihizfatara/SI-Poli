@@ -79,12 +79,9 @@
         .ik-ringkas__ikon svg { width: 1.125rem; height: 1.125rem; }
         .ik-ringkas small { display: block; font: 500 max(12px, .75rem)/1.3 var(--font-sans); opacity: .8; }
         .ik-ringkas b { display: block; font: 600 max(15px, 1rem)/1.3 var(--font-sans); }
-        /* pilihan rujukan selebar isinya, tanggal kontrol mengisi sisa baris */
+        /* pilihan rujukan selebar isinya, tempat rujukan mengisi sisa baris */
         .ik-lanjut { grid-template-columns: auto minmax(0, 1fr); }
         @media (max-width: 640px) { .ik-lanjut { grid-template-columns: minmax(0, 1fr); } }
-        /* tempat rujukan muncul hanya bila "Perlu" dipilih */
-        .ik-rujukan { display: none; }
-        form:has([name="perlu_rujukan"][value="1"]:checked) .ik-rujukan { display: flex; }
         .ik-rujuk { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem .5rem; }
         .ik-rujuk .pl-icon-btn { width: 2rem; height: 2rem; }
         .ik-rujuk .pl-icon-btn svg { width: 1rem; height: 1rem; }
@@ -484,19 +481,8 @@
                 <section class="pl-panel" aria-labelledby="bagian-lanjut">
                     <h3 class="ik-bagian__judul" id="bagian-lanjut">Tindak Lanjut</h3>
                     <div class="pl-fields ik-lanjut">
-                        <fieldset class="pl-field">
-                            <legend class="mb-2">Perlu dirujuk di luar poliklinik?{!! $wajib !!}</legend>
-                            <div class="pl-options">
-                                <label class="pl-option"><input type="radio" name="perlu_rujukan" value="1" required @checked(old('perlu_rujukan') === '1')>Perlu</label>
-                                <label class="pl-option"><input type="radio" name="perlu_rujukan" value="0" required @checked(old('perlu_rujukan') === '0')>Tidak</label>
-                            </div>
-                        </fieldset>
                         @include('laporan-kesehatan.partials.input-kontrol')
-                        <div class="pl-field pl-field--wide ik-rujukan">
-                            <label class="pl-field-label" for="tempat_rujukan">Tempat rujukan <span class="text-muted">(opsional)</span></label>
-                            <input class="pl-input" id="tempat_rujukan" name="tempat_rujukan" value="{{ old('tempat_rujukan') }}" maxlength="150" placeholder="Contoh: RSUD Kota Bogor" aria-describedby="tempat-rujukan-hint">
-                            <div class="pl-field-hint" id="tempat-rujukan-hint">Belum pasti? Kosongkan dulu, isi nanti dari tabel Riwayat Kontrol.</div>
-                        </div>
+                        @include('laporan-kesehatan.partials.input-rujukan')
                     </div>
                 </section>
                 <div class="pl-dialog__actions">

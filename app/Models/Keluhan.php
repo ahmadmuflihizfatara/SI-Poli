@@ -120,6 +120,25 @@ class Keluhan extends Model
     }
 
     /**
+     * Kolom rujukan dari isian tervalidasi; tempat rujukan hanya berarti bila memang dirujuk. Dipakai keluhan baru dan catat kontrol.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{perlu_rujukan: bool, tempat_rujukan: ?string}
+     */
+    public static function rujukanDariIsian(array $data): array
+    {
+        $perlu = (bool) ($data['perlu_rujukan'] ?? false);
+
+        return ['perlu_rujukan' => $perlu, 'tempat_rujukan' => $perlu ? ($data['tempat_rujukan'] ?? null) : null];
+    }
+
+    /** Potongan kalimat log: ", perlu rujukan ke RSUD Kota", atau kosong bila tidak dirujuk. */
+    public static function teksRujukan(bool $perlu, ?string $tempat): string
+    {
+        return $perlu ? ', perlu rujukan'.($tempat ? " ke {$tempat}" : '') : '';
+    }
+
+    /**
      * Gabungkan isian obat dari formulir menjadi teks terapi, satu obat per baris.
      * Bagian kosong di tengah ditulis "-", di ujung dibuang (obat tanpa rincian tetap terbaca sebagai namanya saja).
      * Waktu minum "Lainnya" disimpan sebagai keterangannya.
