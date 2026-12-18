@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 #[Fillable(['name', 'username', 'email', 'password', 'role'])]
-#[Hidden(['password', 'remember_token', 'sandi_baru'])]
+#[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -67,7 +67,6 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'terakhir_aktif_at' => 'datetime',
-            'sandi_diminta_at' => 'datetime',
             'nonaktif_at' => 'datetime',
             'wajib_ganti_sandi' => 'boolean',
         ];

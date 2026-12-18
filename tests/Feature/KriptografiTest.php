@@ -34,23 +34,24 @@ class KriptografiTest extends TestCase
         $user = User::factory()->create(['username' => 'budi']);
         $sandiPanjang = str_repeat('a1', 36).'x'; // 73 byte
 
-        $this->from(route('password.request'))
-            ->post(route('password.store'), ['username' => 'budi', 'password' => $sandiPanjang, 'password_confirmation' => $sandiPanjang])
-            ->assertRedirect(route('password.request'))
-            ->assertSessionHasErrors(['password' => 'Kata sandi maksimal 72 karakter (huruf beraksen atau emoji dihitung lebih dari satu).']);
-        $this->assertNull($user->fresh()->sandi_baru);
+        $this->actingAs($user)->from(route('pengaturan'))
+            ->put(route('pengaturan.sandi'), ['current_password' => 'password', 'password' => $sandiPanjang, 'password_confirmation' => $sandiPanjang])
+            ->assertRedirect(route('pengaturan'))
+            ->assertSessionHasErrors(['password' => 'Kata sandi baru maksimal 72 karakter (huruf beraksen atau emoji dihitung lebih dari satu).']);
+        $this->assertTrue(Hash::check('password', $user->fresh()->password));
 
         $sandiPas = str_repeat('a1', 36); // 72 byte
-        $this->post(route('password.store'), ['username' => 'budi', 'password' => $sandiPas, 'password_confirmation' => $sandiPas])
+        $this->put(route('pengaturan.sandi'), ['current_password' => 'password', 'password' => $sandiPas, 'password_confirmation' => $sandiPas])
             ->assertSessionHasNoErrors();
-        $this->assertTrue(Hash::check($sandiPas, $user->fresh()->sandi_baru));
+        $this->assertTrue(Hash::check($sandiPas, $user->fresh()->password));
     }
 
     public function test_karakter_multibyte_dihitung_per_byte(): void
     {
         $sandi = str_repeat('é', 36).'1'; // 37 karakter, 73 byte
 
-        $this->post(route('password.store'), ['username' => 'budi', 'password' => $sandi, 'password_confirmation' => $sandi])
+        $this->actingAs(User::factory()->create())
+            ->put(route('pengaturan.sandi'), ['current_password' => 'password', 'password' => $sandi, 'password_confirmation' => $sandi])
             ->assertSessionHasErrors('password');
     }
 

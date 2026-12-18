@@ -32,12 +32,6 @@
             <div class="pl-alert pl-alert-info" role="status">{{ session('status') }}</div>
         @endif
 
-        @if ($menunggu)
-            <div class="pl-alert pl-alert-notice" role="status">
-                {{ $menunggu }} akun meminta perubahan kata sandi dan menunggu persetujuan. Akun tersebut tampil paling atas dengan titik kuning; buka detailnya untuk menyetujui.
-            </div>
-        @endif
-
         <form method="GET" action="{{ route('akun.index') }}" class="pl-toolbar">
             <label class="pl-search">
                 <span class="pl-sr">Cari nama pengguna</span>
@@ -91,10 +85,6 @@
                                     <a href="{{ route('akun.show', $a) }}" class="pl-icon-btn" aria-label="Detail akun {{ $a->username }}" title="Detail akun">
                                         <svg class="w-[1.125rem] h-[1.125rem]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"/></svg>
                                     </a>
-                                    @if ($a->sandi_diminta_at)
-                                        <span class="w-2.5 h-2.5 rounded-full bg-tertiary-500" title="Menunggu persetujuan ubah kata sandi"></span>
-                                        <span class="sr-only">Menunggu persetujuan</span>
-                                    @endif
                                 </span>
                             </td>
                         </tr>

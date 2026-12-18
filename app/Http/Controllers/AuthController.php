@@ -51,25 +51,7 @@ class AuthController extends Controller
         return redirect()->intended(route('dashboard'));
     }
 
-    /** Lupa kata sandi: kata sandi baru disimpan sebagai permintaan dan baru berlaku setelah disetujui admin. */
-    public function mintaSandi(Request $request): RedirectResponse
-    {
-        $data = $request->validate([
-            'username' => 'required|string',
-            'password' => ['required', 'confirmed', Password::defaults()],
-        ]);
-
-        // Pesan dan biaya hash sama walau nama pengguna tidak ada, supaya daftar akun tidak bisa ditebak dari halaman ini.
-        $sandiBaru = Hash::make($data['password']);
-        User::where('username', $data['username'])->whereNull('nonaktif_at')->first()
-            ?->forceFill(['sandi_baru' => $sandiBaru, 'sandi_diminta_at' => now()])
-            ->save();
-
-        return redirect()->route('login')
-            ->with('status', 'Permintaan ubah kata sandi terkirim. Kata sandi baru berlaku setelah disetujui admin.');
-    }
-
-    /** Pengaturan: pengguna mengganti kata sandinya sendiri; permintaan lupa kata sandi yang tertunda ikut dibatalkan. Berhasil → dashboard dengan popup. */
+    /** Pengaturan: pengguna mengganti kata sandinya sendiri. Berhasil → dashboard dengan popup. */
     public function ubahSandi(Request $request): RedirectResponse
     {
         $data = $request->validate([
@@ -80,7 +62,7 @@ class AuthController extends Controller
 
         $user = $request->user();
         $user->forceFill([
-            'password' => $data['password'], 'remember_token' => Str::random(60), 'sandi_baru' => null, 'sandi_diminta_at' => null,
+            'password' => $data['password'], 'remember_token' => Str::random(60),
             'wajib_ganti_sandi' => false,
         ])->save();
         LogAktivitas::catat('Edit', 'Pengaturan', "Akun {$user->username} mengubah kata sandinya sendiri.");

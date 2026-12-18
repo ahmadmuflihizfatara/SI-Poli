@@ -1,4 +1,4 @@
-{{-- auth/partials/sorotan.blade.php — panel kanan layar masuk / lupa kata sandi (hero Pagi: judul, deskripsi, chip opsional) --}}
+{{-- auth/partials/sorotan.blade.php — panel kanan layar masuk / konfirmasi kata sandi (hero Pagi: judul, deskripsi, chip opsional) --}}
 <aside class="pl-hero hidden lg:flex min-w-0 min-h-0">
     <h2 class="pl-hero-title">{{ $judul }}</h2>
     <p class="pl-hero-lede">{{ $teks }}</p>

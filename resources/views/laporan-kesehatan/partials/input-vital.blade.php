@@ -6,8 +6,8 @@
     // Tanda vital selain tekanan darah. Rentang normal ditulis sebagai teks bantuan, bukan placeholder (placeholder tampak seperti nilai terisi).
     // [name, label, satuan, teks normal, "Rendah" bila < ini, penanda tinggi bila ≥ ini, label penanda tinggi, wajib, step]
     $vital = [
-        ['suhu', 'Suhu', '°C', '36,1–37,2', 36, 37.5, 'Demam', true, '0.1'],
-        ['nadi', 'Nadi', 'kali/menit', '60–100', 60, 101, 'Tinggi', true, '1'],
+        ['suhu', 'Suhu', '°C', '36,1–37,2', 36, 37.5, 'Demam', false, '0.1'],
+        ['nadi', 'Nadi', 'kali/menit', '60–100', 60, 101, 'Tinggi', false, '1'],
         ['saturasi', 'Saturasi oksigen', '%', '95–100', 95, null, null, false, '1'],
         ['pernapasan', 'Pernapasan', 'kali/menit', '12–20', 12, 21, 'Tinggi', false, '1'],
     ];
@@ -16,13 +16,13 @@
 <div class="pl-fields">
     {{-- dua kolom angka, bukan teks bebas: "120-80" atau "12080" tidak bisa lolos --}}
     <div class="pl-field" role="group" aria-labelledby="label-tekanan" data-vital data-nama="Tekanan darah" data-satuan="mmHg" data-label-tinggi="Tinggi" data-label-rendah="Rendah">
-        <span class="pl-field-label" id="label-tekanan">Tekanan darah (mmHg){!! $wajib !!}</span>
+        <span class="pl-field-label" id="label-tekanan">Tekanan darah (mmHg)</span>
         <div class="pl-vital-td">
             <input class="pl-input" type="number" inputmode="numeric" id="sistolik" name="sistolik" value="{{ old('sistolik') }}" min="{{ $batas['sistolik'][0] }}" max="{{ $batas['sistolik'][1] }}"
-                data-rendah="90" data-tinggi="140" aria-label="Sistolik" aria-describedby="tekanan-hint" required @error('sistolik') aria-invalid="true" @enderror>
+                data-rendah="90" data-tinggi="140" aria-label="Sistolik" aria-describedby="tekanan-hint" @error('sistolik') aria-invalid="true" @enderror>
             <span aria-hidden="true">/</span>
             <input class="pl-input" type="number" inputmode="numeric" id="diastolik" name="diastolik" value="{{ old('diastolik') }}" min="{{ $batas['diastolik'][0] }}" max="{{ $batas['diastolik'][1] }}"
-                data-rendah="60" data-tinggi="90" aria-label="Diastolik" aria-describedby="tekanan-hint" required @error('diastolik') aria-invalid="true" @enderror>
+                data-rendah="60" data-tinggi="90" aria-label="Diastolik" aria-describedby="tekanan-hint" @error('diastolik') aria-invalid="true" @enderror>
         </div>
         <div class="pl-field-hint" id="tekanan-hint">Sistolik / diastolik. Normal: 90–120 / 60–80</div>
         <span class="pl-vital-tanda" data-tanda hidden aria-live="polite"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $ikonVital }}"/></svg><span data-tanda-teks></span></span>

@@ -26,7 +26,7 @@ class PengaturanTest extends TestCase
 
     public function test_pengguna_bisa_mengubah_kata_sandinya_sendiri_dari_pengaturan(): void
     {
-        $user = User::factory()->create(['role' => 'pengasuh', 'sandi_baru' => Hash::make('mintaLama1'), 'sandi_diminta_at' => now()]);
+        $user = User::factory()->create(['role' => 'pengasuh']);
         $this->actingAs($user)->get(route('pengaturan'))->assertOk()->assertSee('Ubah Kata Sandi');
 
         $this->put(route('pengaturan.sandi'), ['current_password' => 'salah', 'password' => 'sandiBaru1', 'password_confirmation' => 'sandiBaru1'])
@@ -39,7 +39,6 @@ class PengaturanTest extends TestCase
             ->assertRedirect(route('dashboard'))->assertSessionHas('popup.judul', 'Kata sandi berhasil diubah');
         $user->refresh();
         $this->assertTrue(Hash::check('sandiBaru1', $user->password));
-        $this->assertNull($user->sandi_baru); // permintaan lupa sandi yang tertunda dibatalkan
         $this->assertDatabaseHas('log_aktivitas', ['user_id' => $user->id, 'aksi' => 'Edit', 'sumber_daya' => 'Pengaturan']);
 
         // Popup sukses tampil sekali di dashboard tujuan

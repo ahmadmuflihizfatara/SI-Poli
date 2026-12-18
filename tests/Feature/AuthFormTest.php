@@ -49,19 +49,9 @@ class AuthFormTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_lupa_sandi_punya_tombol_mata_dan_daftar_syarat(): void
+    public function test_fitur_lupa_kata_sandi_tidak_tersedia(): void
     {
-        $this->from(route('password.request'))
-            ->post(route('password.store'), ['username' => 'budi', 'password' => 'abcdefgh', 'password_confirmation' => 'beda'])
-            ->assertRedirect(route('password.request'));
-
-        $this->get(route('password.request'))->assertOk()
-            ->assertSee('Konfirmasi kata sandi tidak cocok.')
-            ->assertSee('Kata sandi harus berisi minimal satu angka.')
-            ->assertSee('aria-describedby="password-cek password-galat"', false)
-            ->assertSee('aria-label="Tampilkan kata sandi"', false)
-            ->assertSee('data-syarat="panjang"', false)
-            ->assertSee('data-syarat="angka"', false)
-            ->assertSee('data-syarat="cocok"', false);
+        $this->get(route('login'))->assertOk()->assertDontSee('Lupa kata sandi');
+        $this->get('/lupa-password')->assertNotFound();
     }
 }

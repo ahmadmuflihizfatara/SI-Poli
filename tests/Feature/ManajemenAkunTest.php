@@ -182,30 +182,6 @@ class ManajemenAkunTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_lupa_kata_sandi_berlaku_setelah_disetujui_admin(): void
-    {
-        $admin = User::factory()->create(['role' => 'admin']);
-        $perawat = User::factory()->create(['role' => 'perawat', 'username' => 'budi']);
-
-        $this->post(route('password.store'), ['username' => 'budi', 'password' => 'sandiBaru1', 'password_confirmation' => 'sandiBaru1'])
-            ->assertRedirect(route('login'))->assertSessionHas('status');
-        // Nama pengguna tidak dikenal: pesan sama, tidak ada yang berubah
-        $this->post(route('password.store'), ['username' => 'tidakada', 'password' => 'sandiBaru1', 'password_confirmation' => 'sandiBaru1'])
-            ->assertRedirect(route('login'))->assertSessionHas('status');
-
-        // Belum disetujui: kata sandi lama masih berlaku
-        $this->post(route('login.store'), ['username' => 'budi', 'password' => 'sandiBaru1'])->assertSessionHasErrors('password');
-        $this->assertNotNull($perawat->fresh()->sandi_diminta_at);
-
-        $this->actingAs($admin)->get(route('akun.index'))->assertSee('menunggu persetujuan');
-        $this->withSession(['auth.password_confirmed_at' => time()])->get(route('akun.show', $perawat))->assertSee('Persetujuan Perubahan');
-        $this->post(route('akun.sandi.setujui', $perawat))->assertRedirect();
-        $this->assertNull($perawat->fresh()->sandi_diminta_at);
-        auth()->logout();
-
-        $this->post(route('login.store'), ['username' => 'budi', 'password' => 'sandiBaru1'])->assertRedirect(route('dashboard'));
-    }
-
     public function test_asisten_kesehatan_dan_pengasuh_hanya_melihat_dashboard_dan_laporan_kesehatan(): void
     {
         $this->seed(TarunaSeeder::class);

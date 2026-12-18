@@ -70,10 +70,11 @@ class Keluhan extends Model
         $batas = fn (string $kolom): string => 'between:'.implode(',', self::BATAS_VITAL[$kolom]);
 
         return [
-            'sistolik' => ['required', 'integer', $batas('sistolik')],
-            'diastolik' => ['required', 'integer', $batas('diastolik'), 'lt:sistolik'],
-            'suhu' => ['required', 'numeric', $batas('suhu')],
-            'nadi' => ['required', 'integer', $batas('nadi')],
+            // tekanan darah opsional, tapi bila diisi harus sepasang sistolik + diastolik
+            'sistolik' => ['nullable', 'required_with:diastolik', 'integer', $batas('sistolik')],
+            'diastolik' => ['nullable', 'required_with:sistolik', 'integer', $batas('diastolik'), 'lt:sistolik'],
+            'suhu' => ['nullable', 'numeric', $batas('suhu')],
+            'nadi' => ['nullable', 'integer', $batas('nadi')],
             'saturasi' => ['nullable', 'integer', $batas('saturasi')],
             'pernapasan' => ['nullable', 'integer', $batas('pernapasan')],
             'skala_nyeri' => ['nullable', 'integer', 'between:0,10'],
@@ -81,17 +82,17 @@ class Keluhan extends Model
     }
 
     /**
-     * Kolom tanda vital dari isian tervalidasi (lihat aturanVital); sistolik + diastolik digabung jadi "120/80".
+     * Kolom tanda vital dari isian tervalidasi (lihat aturanVital); sistolik + diastolik digabung jadi "120/80", kosong bila tidak diisi.
      *
      * @param  array<string, mixed>  $data
-     * @return array{tekanan_darah: string, suhu: mixed, nadi: mixed, saturasi: mixed, pernapasan: mixed, skala_nyeri: mixed}
+     * @return array{tekanan_darah: ?string, suhu: mixed, nadi: mixed, saturasi: mixed, pernapasan: mixed, skala_nyeri: mixed}
      */
     public static function kondisiDariIsian(array $data): array
     {
         return [
-            'tekanan_darah' => "{$data['sistolik']}/{$data['diastolik']}",
-            'suhu' => $data['suhu'],
-            'nadi' => $data['nadi'],
+            'tekanan_darah' => isset($data['sistolik']) ? "{$data['sistolik']}/{$data['diastolik']}" : null,
+            'suhu' => $data['suhu'] ?? null,
+            'nadi' => $data['nadi'] ?? null,
             'saturasi' => $data['saturasi'] ?? null,
             'pernapasan' => $data['pernapasan'] ?? null,
             'skala_nyeri' => $data['skala_nyeri'] ?? null,

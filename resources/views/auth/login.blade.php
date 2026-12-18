@@ -32,10 +32,7 @@
                         @include('auth.partials.galat', ['kolom' => 'username'])
                     </div>
                     <div class="pl-field">
-                        <div class="flex justify-between items-baseline gap-3">
-                            <label class="pl-field-label" for="password">Kata sandi</label>
-                            <a href="{{ route('password.request') }}" class="pl-auth__tautan">Lupa kata sandi?</a>
-                        </div>
+                        <label class="pl-field-label" for="password">Kata sandi</label>
                         @include('auth.partials.sandi', ['nama' => 'password', 'autocomplete' => 'current-password', 'fokus' => $fokusSandi])
                     </div>
                     <button type="submit" class="pl-btn pl-btn-primary pl-auth__kirim justify-center">Masuk</button>

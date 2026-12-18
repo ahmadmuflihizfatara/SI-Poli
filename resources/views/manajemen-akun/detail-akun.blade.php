@@ -37,25 +37,6 @@
             <div class="pl-alert pl-alert-accent" role="alert">{{ $errors->first() }}</div>
         @endif
 
-        @if ($akun->sandi_diminta_at)
-            <section aria-labelledby="judul-sandi" class="pl-alert pl-alert-notice">
-                <h2 id="judul-sandi" class="pl-alert__title">Persetujuan Perubahan</h2>
-                <p class="pl-alert__text">{{ $akun->username }} hendak melakukan perubahan kata sandi
-                    <span class="text-muted">({{ $akun->sandi_diminta_at->locale('id')->diffForHumans() }})</span></p>
-                <div class="pl-alert__actions">
-                    <form method="POST" action="{{ route('akun.sandi.setujui', $akun) }}">
-                        @csrf
-                        <button type="submit" class="pl-btn pl-btn-notice">Setujui</button>
-                    </form>
-                    <form method="POST" action="{{ route('akun.sandi.tolak', $akun) }}">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="pl-btn pl-btn-ghost">Tolak</button>
-                    </form>
-                </div>
-            </section>
-        @endif
-
         <section class="pl-profile" aria-label="Ringkasan akun">
             <div class="pl-profile__who">
                 <span class="pl-avatar" aria-hidden="true">{{ $inisial }}</span>

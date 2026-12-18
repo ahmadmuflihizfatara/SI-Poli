@@ -35,14 +35,12 @@ class AkunController extends Controller
         return view('manajemen-akun.manajemen-akun', [
             'akun' => User::when($q, fn ($query) => $query->where(fn ($w) => $w->where('name', 'like', "%$q%")->orWhere('username', 'like', "%$q%")))
                 ->when($role, fn ($query) => $query->whereIn('role', $role))
-                ->orderByRaw('sandi_diminta_at IS NULL') // yang menunggu persetujuan tampil paling atas
                 ->orderByRaw('nonaktif_at IS NOT NULL') // akun nonaktif paling bawah
                 ->orderBy('name')
                 ->paginate(15)
                 ->withQueryString(),
             'q' => $q,
             'role' => $role,
-            'menunggu' => User::whereNotNull('sandi_diminta_at')->whereNull('nonaktif_at')->count(),
         ]);
     }
 
@@ -114,7 +112,7 @@ class AkunController extends Controller
     {
         abort_if($akun->is($request->user()), 403, 'Akun sendiri tidak bisa dinonaktifkan.');
 
-        $akun->forceFill(['nonaktif_at' => now(), 'sandi_baru' => null, 'sandi_diminta_at' => null])->save();
+        $akun->forceFill(['nonaktif_at' => now()])->save();
         $akun->putusSesi();
         LogAktivitas::catat('Edit', self::SUMBER_LOG, "Akun {$akun->username} dinonaktifkan.");
 
@@ -133,26 +131,5 @@ class AkunController extends Controller
             'judul' => 'Akun diaktifkan kembali',
             'pesan' => "Akun {$akun->username} sudah bisa masuk lagi dengan kata sandi yang lama.",
         ]);
-    }
-
-    public function setujuiSandi(User $akun): RedirectResponse
-    {
-        abort_unless($akun->sandi_diminta_at, 404);
-        // sandi_baru sudah di-hash; cast "hashed" tidak meng-hash ulang nilai yang sudah ter-hash.
-        $akun->forceFill([
-            'password' => $akun->sandi_baru, 'sandi_baru' => null, 'sandi_diminta_at' => null,
-        ])->save();
-        $akun->putusSesi();
-        LogAktivitas::catat('Edit', self::SUMBER_LOG, "Permintaan ubah kata sandi akun {$akun->username} disetujui.");
-
-        return back()->with('status', "Perubahan kata sandi {$akun->username} disetujui.");
-    }
-
-    public function tolakSandi(User $akun): RedirectResponse
-    {
-        $akun->forceFill(['sandi_baru' => null, 'sandi_diminta_at' => null])->save();
-        LogAktivitas::catat('Edit', self::SUMBER_LOG, "Permintaan ubah kata sandi akun {$akun->username} ditolak.");
-
-        return back()->with('status', "Permintaan ubah kata sandi {$akun->username} ditolak.");
     }
 }

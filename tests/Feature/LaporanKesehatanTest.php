@@ -185,7 +185,7 @@ class LaporanKesehatanTest extends TestCase
         ]);
     }
 
-    public function test_catat_kontrol_wajib_mengisi_tanda_vital_dalam_batas_wajar(): void
+    public function test_tanda_vital_catat_kontrol_opsional_tapi_tekanan_darah_harus_sepasang(): void
     {
         $this->seed([TarunaSeeder::class, PegawaiSeeder::class]);
         $keluhan = Keluhan::create([
@@ -196,9 +196,13 @@ class LaporanKesehatanTest extends TestCase
         $this->actingAs(User::factory()->create());
 
         $this->get(route('laporan-kesehatan.show', $keluhan))->assertSeeInOrder(['id="catat-kontrol"', 'Kondisi Kesehatan', 'name="sistolik"', 'name="skala_nyeri"', 'Hasil Kontrol'], false);
-        $this->post(route('laporan-kesehatan.kontrol.update', $keluhan), $isian)->assertSessionHasErrors(['sistolik', 'diastolik', 'suhu', 'nadi']);
+        $this->post(route('laporan-kesehatan.kontrol.update', $keluhan), $isian + ['sistolik' => 120])->assertSessionHasErrors('diastolik');
         $this->post(route('laporan-kesehatan.kontrol.update', $keluhan), $isian + ['diastolik' => 130] + self::VITAL)->assertSessionHasErrors('diastolik');
         $this->assertSame(0, $keluhan->riwayatKontrol()->count());
+
+        // tekanan darah, suhu, dan nadi boleh dikosongkan
+        $this->post(route('laporan-kesehatan.kontrol.update', $keluhan), $isian)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('riwayat_kontrol', ['keluhan_id' => $keluhan->id, 'tekanan_darah' => null, 'suhu' => null, 'nadi' => null]);
     }
 
     public function test_catat_kontrol_wajib_memilih_pemeriksa_dari_daftar_pegawai(): void

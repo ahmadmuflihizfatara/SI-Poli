@@ -25,8 +25,6 @@ Route::post('/telegram/webhook', TelegramWebhookController::class)->middleware('
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'create'])->name('login');
     Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:login')->name('login.store');
-    Route::view('/lupa-password', 'auth.lupa-password')->name('password.request');
-    Route::post('/lupa-password', [AuthController::class, 'mintaSandi'])->middleware('throttle:5,1')->name('password.store');
 });
 
 // Fitur; role asisten kesehatan & pengasuh hanya melihat Dashboard dan Laporan Kesehatan (tanpa Tambah/Edit).
@@ -175,8 +173,6 @@ Route::middleware(['auth', 'auth.session', 'cache.headers:no_store;private'])->g
                 Route::put('/{akun}', 'update')->name('update');
                 Route::patch('/{akun}/nonaktifkan', 'nonaktifkan')->name('nonaktifkan');
                 Route::patch('/{akun}/aktifkan', 'aktifkan')->name('aktifkan');
-                Route::post('/{akun}/kata-sandi', 'setujuiSandi')->name('sandi.setujui');
-                Route::delete('/{akun}/kata-sandi', 'tolakSandi')->name('sandi.tolak');
             });
         });
     });
