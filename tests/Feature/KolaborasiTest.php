@@ -11,6 +11,7 @@ use App\Services\Kolaborasi;
 use Database\Seeders\TarunaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
+use RuntimeException;
 use Tests\TestCase;
 
 class KolaborasiTest extends TestCase
@@ -97,10 +98,45 @@ class KolaborasiTest extends TestCase
             ->assertRedirect(route('laporan-kesehatan.index'))->assertSessionHas('popup.nada', 'keluhan');
         $this->sinkron($b, $tokenB, ['since' => 99])->assertJsonPath('simpan', $a->name);
         $this->actingAs($b)->post(route('laporan-kesehatan.store'), $this->isianKeluhan() + ['_kolab' => $tokenB])
-            ->assertRedirect(route('laporan-kesehatan.index'))->assertSessionHas('status', "Keluhan ini sudah disimpan oleh {$a->name}.");
+            ->assertRedirect(route('laporan-kesehatan.index'))->assertSessionHas('popup.pesan', "Keluhan ini sudah disimpan oleh {$a->name}.")->assertSessionMissing('status');
 
         $this->assertSame(1, Keluhan::count());
         $this->actingAs($b)->get(route('laporan-kesehatan.index'))->assertDontSee('Gabung dengan');
+    }
+
+    public function test_popup_keluhan_dan_pesan_galat_tidak_hilang_walau_disela_sinkron(): void
+    {
+        $this->seed(TarunaSeeder::class);
+        $perawat = User::factory()->create(['role' => 'perawat']);
+        $token = $this->token($perawat, 'draf.keluhan-baru.AbCdEfGhIjKl', sekali: true);
+        $formulir = route('laporan-kesehatan.create');
+
+        $this->from($formulir)->post(route('laporan-kesehatan.store'), ['keluhan' => ''] + $this->isianKeluhan())->assertRedirect($formulir);
+        $this->sinkron($perawat, $token)->assertOk();
+        $this->get($formulir)->assertSee('role="alert"', false)->assertDontSee('data-tahap="2" hidden>', false);
+
+        $this->post(route('laporan-kesehatan.store'), $this->isianKeluhan() + ['_kolab' => $token])->assertRedirect(route('laporan-kesehatan.index'));
+        $this->sinkron($perawat, $token)->assertOk();
+        $this->get(route('laporan-kesehatan.index'))->assertSee('id="popup-hasil"', false)->assertSee('Keluhan berhasil ditambahkan');
+        $this->get(route('laporan-kesehatan.index'))->assertDontSee('id="popup-hasil"', false);
+    }
+
+    public function test_keluhan_yang_gagal_disimpan_bisa_dikirim_ulang_dan_tidak_dianggap_sudah_tersimpan(): void
+    {
+        $this->seed(TarunaSeeder::class);
+        $perawat = User::factory()->create(['role' => 'perawat']);
+        $isian = $this->isianKeluhan() + ['_kolab' => $this->token($perawat, 'draf.keluhan-baru.AbCdEfGhIjKl', sekali: true)];
+        $gagal = true;
+        Keluhan::creating(function () use (&$gagal): void {
+            throw_if($gagal, RuntimeException::class, 'Basis data gagal');
+        });
+
+        $this->post(route('laporan-kesehatan.store'), $isian)->assertServerError();
+        $this->assertSame(0, Keluhan::count());
+
+        $gagal = false;
+        $this->post(route('laporan-kesehatan.store'), $isian)->assertSessionHas('popup.pesan', fn (string $pesan) => str_contains($pesan, 'sudah masuk Laporan Kesehatan'));
+        $this->assertSame(1, Keluhan::count());
     }
 
     private function token(User $user, string $kanal, bool $ubah = true, bool $sekali = false): string

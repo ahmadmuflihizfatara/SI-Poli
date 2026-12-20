@@ -27,24 +27,28 @@
     @include('laporan-kesehatan.partials.baris-obat', ['i' => '__i__', 'o' => []])
 </template>
 
-{{-- Saran nama obat yang sering dipakai: satu daftar bergaya combobox, dipindah ke bawah kolom terapi/obat yang sedang diisi.
-     Teks bebas tetap boleh; daftar hanya mempercepat isian. --}}
-<ul class="pl-combo__list" id="saran-obat" role="listbox" aria-label="Obat yang sering dipakai" style="min-width: min(18rem, 80vw)" hidden>
-    <li class="pl-combo__grup" role="presentation">Sering dipakai</li>
-    @foreach (\App\Models\Keluhan::obatSering() as $namaObat => $jumlahObat)
-        <li role="option" id="saran-obat-{{ $loop->index }}" aria-selected="false" data-nama="{{ $namaObat }}">
-            <span aria-hidden="true"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7ZM8.5 8.5l7 7"/></svg></span>
-            <span><b>{{ $namaObat }}</b><small>Dicatat {{ $jumlahObat }}×</small></span>
-        </li>
-    @endforeach
-</ul>
+{{-- Saran nama obat & aturan pakai yang sering dipakai: satu daftar bergaya combobox per kolom (aria-controls isian), dipindah ke bawah kolom
+     yang sedang diisi. Teks bebas tetap boleh; daftar hanya mempercepat isian. --}}
+@foreach ([
+    ['saran-obat', 'nama', 'Obat yang sering dipakai', 'min-width: min(18rem, 80vw)', 'm10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7ZM8.5 8.5l7 7'],
+    ['saran-aturan', 'aturan', 'Aturan pakai yang sering dipakai', 'left: min(0px, 100% - 13rem)', 'M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z'],
+] as [$idSaran, $bagianSaran, $labelSaran, $gayaSaran, $ikonSaran])
+    <ul class="pl-combo__list" id="{{ $idSaran }}" role="listbox" aria-label="{{ $labelSaran }}" style="{{ $gayaSaran }}" data-daftar-saran hidden>
+        <li class="pl-combo__grup" role="presentation">Sering dipakai</li>
+        @foreach (\App\Models\Keluhan::obatSering($bagianSaran) as $teksSaran => $jumlahSaran)
+            <li role="option" id="{{ $idSaran }}-{{ $loop->index }}" aria-selected="false" data-nama="{{ $teksSaran }}">
+                <span aria-hidden="true"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $ikonSaran }}"/></svg></span>
+                <span><b>{{ $teksSaran }}</b><small>Dicatat {{ $jumlahSaran }}×</small></span>
+            </li>
+        @endforeach
+    </ul>
+@endforeach
 
 <script>
-    // Saran obat: ketik untuk menyaring, panah atas/bawah + Enter memilih, Escape menutup. Baris obat baru ikut (delegasi event).
+    // Saran obat & aturan pakai: ketik untuk menyaring, panah atas/bawah + Enter memilih, Escape menutup. Baris obat baru ikut (delegasi event).
     (() => {
-        const daftarSaran = document.getElementById('saran-obat'), opsi = [...daftarSaran.querySelectorAll('[role="option"]')];
-        if (!opsi.length) { return; }
-        let isian = null, aktif = -1;
+        const semuaDaftar = [...document.querySelectorAll('[data-daftar-saran]')]; // disimpan: daftar ikut terlepas bila baris obatnya dihapus
+        let daftarSaran = semuaDaftar[0], opsi = [], isian = null, aktif = -1;
         const terlihat = () => opsi.filter((o) => !o.hidden);
         const tandai = (i) => {
             const v = terlihat();
@@ -70,11 +74,13 @@
             isian.value = o.dataset.nama;
             isian.dispatchEvent(new Event('input', { bubbles: true })); // pengisian bersama & penanda perubahan ikut tahu
             tutup();
-            isian.closest('[data-kolom-obat]')?.querySelector('input[name$="[aturan]"]')?.focus();
+            isian.closest('[data-kolom-obat]')?.querySelector('input[name$="[aturan]"]')?.focus(); // dari nama obat lanjut ke aturan pakainya
         };
         document.addEventListener('focusin', (e) => {
             if (!e.target.matches('[data-saran-obat]')) { return; }
             isian = e.target;
+            daftarSaran = semuaDaftar.find((d) => d.id === isian.getAttribute('aria-controls'));
+            opsi = [...daftarSaran.querySelectorAll('[role="option"]')];
             isian.after(daftarSaran);
             saring();
         });
@@ -95,8 +101,10 @@
             }
         });
         // mousedown dicegah supaya isian tidak blur (dan daftar tertutup) sebelum klik terbaca
-        daftarSaran.addEventListener('mousedown', (e) => e.preventDefault());
-        daftarSaran.addEventListener('click', (e) => { const o = e.target.closest('[role="option"]'); if (o) { pilih(o); } });
+        semuaDaftar.forEach((d) => {
+            d.addEventListener('mousedown', (e) => e.preventDefault());
+            d.addEventListener('click', (e) => { const o = e.target.closest('[role="option"]'); if (o) { pilih(o); } });
+        });
     })();
 </script>
 

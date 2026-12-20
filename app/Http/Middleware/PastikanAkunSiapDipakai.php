@@ -25,7 +25,7 @@ class PastikanAkunSiapDipakai
             return redirect()->route('login');
         }
 
-        if ($user?->wajib_ganti_sandi && ! $request->routeIs('pengaturan', 'pengaturan.sandi', 'logout')) {
+        if ($user?->wajib_ganti_sandi && ! $request->routeIs('pengaturan', 'pengaturan.sandi', 'tutorial', 'logout')) {
             return redirect()->route('pengaturan')
                 ->with('status', 'Kata sandi akun ini ditetapkan admin. Ganti kata sandi terlebih dahulu sebelum memakai sistem.');
         }

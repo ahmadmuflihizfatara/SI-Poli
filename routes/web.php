@@ -13,6 +13,7 @@ use App\Http\Controllers\PemeriksaanController;
 use App\Http\Controllers\RiwayatKesehatanController;
 use App\Http\Controllers\TarunaController;
 use App\Http\Controllers\TelegramWebhookController;
+use App\Http\Controllers\TutorialController;
 use Illuminate\Support\Facades\Route;
 
 // Halaman utama: tamu ke login, pengguna yang sudah masuk diarahkan middleware guest ke dashboard.
@@ -36,6 +37,8 @@ Route::middleware(['auth', 'auth.session', 'cache.headers:no_store;private'])->g
 
     // Dashboard & daftar Laporan Kesehatan dipakai bersama: isinya mengikuti bagian (lihat Controller::bagian)
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    // Naskah tutorial (JSON), diambil saat tombol Tutorial di sidebar diklik
+    Route::get('/tutorial', TutorialController::class)->name('tutorial');
     // Pengaturan hanya berisi ubah kata sandi
     Route::view('/pengaturan', 'pengaturan.pengaturan')->name('pengaturan');
     Route::put('/pengaturan/kata-sandi', [AuthController::class, 'ubahSandi'])->middleware('throttle:5,1')->name('pengaturan.sandi');

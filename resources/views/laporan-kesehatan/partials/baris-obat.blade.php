@@ -6,7 +6,7 @@
             <div class="pl-field relative">
                 <label class="pl-field-label" for="obat-{{ $i }}-{{ $kunci }}">{{ $labelBagian }}{!! $wajibBagian ? $wajib : '' !!}</label>
                 <input class="pl-input" id="obat-{{ $i }}-{{ $kunci }}" name="obat[{{ $i }}][{{ $kunci }}]" value="{{ $o[$kunci] ?? '' }}" maxlength="100" placeholder="{{ $contoh }}" @required($wajibBagian)
-                    @if ($kunci === 'nama') data-saran-obat role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="saran-obat" autocomplete="off" @endif>
+                    data-saran-obat role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="saran-{{ $kunci === 'nama' ? 'obat' : $kunci }}" autocomplete="off">
             </div>
         @endforeach
         @php

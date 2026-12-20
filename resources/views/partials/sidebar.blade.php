@@ -58,6 +58,11 @@
     @endcan
 
     <div class="pl-side__foot">
+        {{-- Tutorial: mentor menunjuk dan menjelaskan fitur satu per satu (partials.tutorial) --}}
+        <button id="tombol-tutorial" type="button" data-tip="Tutorial" class="pl-side__link" aria-haspopup="dialog" aria-controls="tutorial">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.26 4.5h15.48M5.25 4.5v10.5a1.5 1.5 0 0 0 1.5 1.5h10.5a1.5 1.5 0 0 0 1.5-1.5V4.5M12 16.5v2.25M8.25 21 12 18.75 15.75 21M10.5 7.75v5l4-2.5-4-2.5Z"/></svg>
+            <span class="pl-side__text">Tutorial</span>
+        </button>
         {{-- Profil membuka halaman Pengaturan (ubah kata sandi) --}}
         <a href="{{ route('pengaturan') }}" class="pl-side__user" data-tip="Buka pengaturan" @if (request()->routeIs('pengaturan')) aria-current="page" @endif>
             <span class="pl-avatar pl-avatar--sm" aria-hidden="true">{{ $inisialPengguna }}</span>
@@ -125,6 +130,7 @@
                 tutupNanti();
             }
         });
+        sidebar.addEventListener('atur', (e) => atur(e.detail)); // dibuka/ditutup tutorial
         // Klik selalu membuka (hover sudah membuka lebih dulu, jadi toggle akan langsung menutupnya lagi)
         gagang.addEventListener('click', () => atur(true));
         // Layar sentuh tidak punya hover: ketuk di luar sidebar untuk menutup; Esc juga menutup
@@ -165,6 +171,8 @@
         sidebar.addEventListener('scroll', sembunyi);
     })();
 </script>
+
+@include('partials.tutorial')
 
 {{-- Popup hasil aksi (simpan, hapus, aktif/nonaktif) dari flash session 'popup'; sidebar ada di semua halaman setelah masuk --}}
 @includeWhen(session('popup'), 'partials.popup-hasil', session('popup') ?? [])

@@ -35,7 +35,7 @@ class LaporanKesehatanTest extends TestCase
             ->assertDontSee('title="Kontrol bulan lalu"', false);
     }
 
-    public function test_nama_obat_yang_sering_dipakai_muncul_sebagai_saran_isian(): void
+    public function test_nama_obat_dan_aturan_pakai_yang_sering_dipakai_muncul_sebagai_saran_isian(): void
     {
         $taruna = Taruna::create(['nama' => 'Uji Obat']);
         foreach (["Paracetamol · 3x1\nAntasida", 'paracetamol · 3x1 · Sesudah makan', 'Paracetamol', 'Ambroxol'] as $terapi) {
@@ -44,10 +44,26 @@ class LaporanKesehatanTest extends TestCase
 
         // terbanyak dulu (seri: yang terbaru dulu), huruf besar/kecil digabung dengan ejaan yang paling sering; aturan pakai tidak ikut
         $this->assertSame(['Paracetamol' => 3, 'Ambroxol' => 1, 'Antasida' => 1], Keluhan::obatSering());
+        $this->assertSame(['3x1' => 2], Keluhan::obatSering('aturan'));
 
         $this->actingAs(User::factory()->create(['role' => 'perawat']))->get(route('laporan-kesehatan.create'))->assertOk()
             ->assertSee('id="saran-obat" role="listbox"', false)->assertSee('data-nama="Paracetamol"', false)->assertSee('Dicatat 3×')
-            ->assertSee('data-saran-obat', false);
+            ->assertSee('data-saran-obat', false)
+            ->assertSee('id="saran-aturan" role="listbox"', false)->assertSee('data-nama="3x1"', false)->assertSee('aria-controls="saran-aturan"', false);
+    }
+
+    public function test_formulir_keluhan_baru_dibuka_berjenjang_dengan_tanda_vital_lanjutan_tertutup(): void
+    {
+        $this->seed(TarunaSeeder::class);
+        $this->actingAs(User::factory()->create())->from(route('laporan-kesehatan.create'));
+
+        $this->get(route('laporan-kesehatan.create'))->assertOk()
+            ->assertSeeInOrder(['data-bagian="umum" data-tahap="1" >', 'data-bagian="kondisi" data-tahap="2" hidden>', 'id="suhu"', '<details class="pl-lanjutan" onchange="this.open = true" >', 'id="saturasi"', 'name="skala_nyeri"', '</details>',
+                'data-bagian="keluhan" data-tahap="2" hidden>', 'data-bagian="lanjut" data-tahap="3" hidden>', 'hidden disabled'], false);
+
+        // gagal validasi: semua bagian tampil dan toggle terbuka supaya isian yang salah terlihat
+        $this->followingRedirects()->post(route('laporan-kesehatan.store'), $this->isianKeluhan(['saturasi' => 20]))
+            ->assertSee('<details class="pl-lanjutan" onchange="this.open = true" open>', false)->assertDontSee('data-tahap="2" hidden>', false)->assertDontSee('data-tahap="3" hidden>', false)->assertDontSee('hidden disabled', false);
     }
 
     public function test_pasien_sembuh_tidak_dianggap_terlambat(): void

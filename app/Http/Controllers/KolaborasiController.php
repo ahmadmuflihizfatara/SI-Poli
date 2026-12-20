@@ -12,6 +12,9 @@ class KolaborasiController extends Controller
 {
     public function __invoke(Request $request): JsonResponse|Response
     {
+        // Panggilan ini bisa menyela antara simpan formulir dan halaman tujuannya: popup hasil, galat, dan isian lama (flash) jangan ikut habis
+        $request->session()->reflash();
+
         // sendBeacon saat halaman ditutup
         if ($request->boolean('keluar')) {
             $token = Kolaborasi::baca($request->input('token'), $request->user());

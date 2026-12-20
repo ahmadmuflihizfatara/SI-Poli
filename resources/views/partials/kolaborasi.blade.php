@@ -197,13 +197,15 @@
         // ===== Sinkron =====
         let since = 0, terakhir = baca(), fokus = null, jalan = true, sibuk = false, gagal = 0, jeda = null, sudahDisimpan = false;
 
+        const kunciKirim = (ya) => document.querySelectorAll(`#${CSS.escape(form.id)} [type="submit"], [form="${CSS.escape(form.id)}"][type="submit"]`).forEach((b) => { b.disabled = ya; });
+
         const disimpan = (nama) => {
             form.dispatchEvent(new CustomEvent('kolaborasi:disimpan', { detail: { nama } }));
             if (!sekali) { pesan(`${nama} baru saja menyimpan data di halaman ini.`); return; }
             if (sudahDisimpan) { return; }
             sudahDisimpan = true;
             jalan = false;
-            document.querySelectorAll(`#${CSS.escape(form.id)} [type="submit"], [form="${CSS.escape(form.id)}"][type="submit"]`).forEach((b) => { b.disabled = true; });
+            kunciKirim(true);
             pesan(`${nama} sudah menyimpan formulir ini. Anda diarahkan kembali…`);
             if (tujuanSelesai) { setTimeout(() => { location.href = tujuanSelesai; }, 2500); }
         };
@@ -279,6 +281,10 @@
         document.addEventListener('focusin', aturFokus);
         document.addEventListener('focusout', () => setTimeout(aturFokus));
         document.addEventListener('visibilitychange', () => { if (!document.hidden) { segera(); } });
+        // formulir dikirim: sinkron berhenti supaya tidak berebut session dengan penyimpanan, dan formulir sekali-simpan tidak bisa terkirim dua kali.
+        // Lewat tombol kembali: sinkron lanjut; formulir sekali-simpan mulai sebagai draf baru (since = 0), jadi isian berikutnya tidak dianggap dobel
+        addEventListener('submit', (e) => { if (e.target === form && !e.defaultPrevented) { jalan = false; clearTimeout(jeda); if (sekali) { kunciKirim(true); } } });
+        addEventListener('pageshow', (e) => { if (e.persisted && !sudahDisimpan) { jalan = true; if (sekali) { kunciKirim(false); since = 0; terakhir = baca(); } jadwal(0); } });
         addEventListener('pagehide', () => {
             const data = new FormData();
             data.append('_token', csrf);

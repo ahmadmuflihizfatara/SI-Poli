@@ -312,7 +312,7 @@
             </section>
 
             {{-- Keluhan yang dicatat hari ini (tidak ikut periode) --}}
-            <section class="pl-panel pl-hover flex-1">
+            <section class="pl-panel pl-hover flex-1" data-tutorial="keluhan-baru">
                 <div class="pl-section__head">
                     <div class="flex flex-col gap-1">
                         <h2 class="pl-panel__title">Keluhan Baru Hari Ini</h2>
@@ -385,7 +385,7 @@
                 </div>
             </section>
 
-            <section class="pl-panel pl-hover flex flex-1 flex-col">
+            <section class="pl-panel pl-hover flex flex-1 flex-col" data-tutorial="perbandingan">
                 <h2 class="pl-panel__title">{{ $judul['banding'] }}</h2>
                 <div class="flex flex-1 flex-col items-center justify-center gap-5">
                     <svg viewBox="0 0 320 320" class="w-full max-w-[22rem]" role="img"

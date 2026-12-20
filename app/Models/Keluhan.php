@@ -188,20 +188,21 @@ class Keluhan extends Model
     }
 
     /**
-     * Nama terapi/obat yang paling sering dicatat (keluhan & kontrol, termasuk KLB), terbanyak dulu; saran isian obat.
+     * Nama terapi/obat atau aturan pakai yang paling sering dicatat (keluhan & kontrol, termasuk KLB), terbanyak dulu; saran isian obat.
      * Huruf besar/kecil dianggap sama, ejaan yang paling sering dipakai yang ditampilkan.
      *
-     * @return array<string, int> nama obat => berapa kali dicatat
+     * @param  'nama'|'aturan'  $bagian  lihat BAGIAN_OBAT
+     * @return array<string, int> teks => berapa kali dicatat
      */
-    public static function obatSering(int $batas = 50): array
+    public static function obatSering(string $bagian = 'nama', int $batas = 50): array
     {
         // ponytail: hanya 500 catatan terbaru per tabel diurai di PHP; pindah ke tabel nama obat bila data sudah puluhan ribu.
         return collect([self::class, RiwayatKontrol::class, KeluhanKlb::class, KontrolKlb::class])
             ->flatMap(fn (string $model) => $model::whereNotNull('terapi')->latest('id')->limit(500)->pluck('terapi'))
-            ->flatMap(fn (string $terapi) => array_column(self::obatDariTerapi($terapi), 'nama'))
-            ->map(fn (?string $nama) => trim((string) $nama))
+            ->flatMap(fn (string $terapi) => array_column(self::obatDariTerapi($terapi), $bagian))
+            ->map(fn (?string $teks) => trim((string) $teks))
             ->filter()
-            ->groupBy(fn (string $nama) => mb_strtolower($nama))
+            ->groupBy(fn (string $teks) => mb_strtolower($teks))
             ->sortByDesc(fn ($ejaan) => $ejaan->count())
             ->take($batas)
             ->mapWithKeys(fn ($ejaan) => [$ejaan->countBy()->sortDesc()->keys()->first() => $ejaan->count()])

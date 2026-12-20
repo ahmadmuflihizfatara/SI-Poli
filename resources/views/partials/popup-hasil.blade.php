@@ -3,7 +3,8 @@
      sukses: lingkaran & centang tergambar, cincin berdenyut, serpihan warna memancar.
      hapus (hapus data, nonaktifkan akun): tanda minus merah tergambar, ikon bergoyang, serpihan merah.
      gagal (ditolak sistem): silang merah tergambar dua goresan, kartu menggeleng, dua cincin merah berdenyut, tanpa serpihan.
-     keluhan (keluhan baru): papan klip jatuh memantul, tulisannya tergores, tanda plus muncul di pojok; efek tanda plus melayang naik.
+     keluhan (keluhan baru): papan klip jatuh memantul, tulisannya tergores, tanda plus koral muncul di pojok; efek tanda plus melayang naik,
+     cincin emas berdenyut, serpihan memancar, dan konfeti berjatuhan.
      kontrol (catat kontrol): hati koral tergambar lalu berdetak; efek garis EKG berjalan melintasi kartu.
      sembuh (nyatakan sembuh): perisai terisi hijau & centang putih; efek sinar emas berputar dan konfeti berjatuhan.
      'ke' => url: menutup popup pindah ke url itu (dipakai errors/minimal). Gaya .pl-sukses di pulih.css. --}}
@@ -11,7 +12,7 @@
     $nada ??= 'sukses';
     $warna = match ($nada) {
         'hapus' => ['var(--danger)', 'var(--secondary-300)', 'var(--neutral-400)'],
-        'gagal', 'keluhan', 'kontrol', 'sembuh' => [],
+        'gagal', 'kontrol', 'sembuh' => [],
         default => ['var(--primary-700)', 'var(--primary-400)', 'var(--tertiary-500)', 'var(--secondary-300)'],
     };
     $goresan = match ($nada) {
@@ -58,11 +59,11 @@
                     @break
                 @case ('sembuh')
                     <i class="pl-efek-sinar"></i>
-                    @foreach (range(0, 23) as $i)
-                        <i class="pl-efek-konfeti" style="--x: {{ round(-12.5 + $i * 25 / 23, 2) }}rem; --t: {{ round(($i * 7 % 24) / 24 * .7, 2) }}s; --r: {{ ($i % 2 ? -1 : 1) * (360 + $i * 40) }}deg; --w: {{ $warnaKonfeti[$i % count($warnaKonfeti)] }}"></i>
-                    @endforeach
                     @break
             @endswitch
+            @foreach (in_array($nada, ['keluhan', 'sembuh'], true) ? range(0, 23) : [] as $i)
+                <i class="pl-efek-konfeti" style="--x: {{ round(-12.5 + $i * 25 / 23, 2) }}rem; --t: {{ round(($i * 7 % 24) / 24 * .7, 2) }}s; --r: {{ ($i % 2 ? -1 : 1) * (360 + $i * 40) }}deg; --w: {{ $warnaKonfeti[$i % count($warnaKonfeti)] }}"></i>
+            @endforeach
             @if ($logo)
                 <svg class="pl-sukses__logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">@foreach ($logo as [$kelas, $d])<path class="{{ $kelas }}" pathLength="12" d="{{ $d }}"/>@endforeach</svg>
             @else

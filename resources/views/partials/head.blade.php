@@ -86,6 +86,7 @@
             setTimeout(() => { sudahTampil = false; }); // event invalid lain dari kiriman yang sama diabaikan
             tutup();
             const el = e.target, a = jangkar(el);
+            el.closest('details:not([open])')?.setAttribute('open', ''); // isian di toggle tertutup tidak bisa ditunjuk
             pop ??= buat();
             (el.closest('dialog[open]') ?? document.body).append(pop); // di dalam dialog modal agar tidak ikut inert
             pop.querySelector('.pl-galat__judul').textContent = namaIsian(el, a);

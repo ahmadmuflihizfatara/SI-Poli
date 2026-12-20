@@ -89,7 +89,9 @@ class KlbController extends Controller
         $data = $request->validated();
         // draf yang diisi bersama hanya disimpan sekali, oleh akun yang lebih dulu menekan simpan
         if ($oleh = Kolaborasi::catatSimpan($request->input('_kolab'), $request->user())) {
-            return redirect()->route('klb.show', $klb)->with('status', "Keluhan ini sudah disimpan oleh $oleh.");
+            return redirect()->route('klb.show', $klb)->with('popup', [
+                'nada' => 'keluhan', 'judul' => 'Keluhan berhasil ditambahkan', 'pesan' => "Keluhan ini sudah disimpan oleh $oleh.",
+            ]);
         }
         $data['terapi'] = Keluhan::terapiDariObat($data['obat']);
         $waktuLaporan = Carbon::parse($data['waktu_laporan']);
@@ -104,28 +106,32 @@ class KlbController extends Controller
 
         // Data umum disalin dari tabel taruna saat keluhan dibuat (keluhan KLB menyimpan salinannya sendiri)
         $taruna = Taruna::findOrFail($data['taruna_id'])->only(['nama', 'npm', 'kelas', 'tingkat', 'jenis_kelamin', 'kamar']);
-        $keluhan = $klb->keluhan()->create($taruna + $isian + [
-            'waktu_laporan' => $waktuLaporan,
-            'keluhan' => $data['keluhan'],
-            'hasil_pemeriksaan' => $data['hasil_pemeriksaan'] ?? null,
-            'keterangan' => $data['keterangan'] ?? null,
-        ]);
-
-        // baris pertama Riwayat Kontrol = data saat keluhan dilaporkan (sama dengan Laporan Kesehatan)
         $rujukan = Keluhan::rujukanDariIsian($data);
-        $kontrolAwal = $keluhan->kontrol()->make($isian + $rujukan + [
-            'tanggal_kontrol' => $waktuLaporan->toDateString(),
-            'hasil_kontrol' => $data['hasil_pemeriksaan'] ?? $data['keluhan'],
-        ]);
-        $kontrolAwal->created_at = $waktuLaporan;
-        $kontrolAwal->save();
+        $keluhan = Kolaborasi::simpan($request->input('_kolab'), $request->user(), function () use ($klb, $taruna, $isian, $data, $waktuLaporan, $rujukan): KeluhanKlb {
+            $keluhan = $klb->keluhan()->create($taruna + $isian + [
+                'waktu_laporan' => $waktuLaporan,
+                'keluhan' => $data['keluhan'],
+                'hasil_pemeriksaan' => $data['hasil_pemeriksaan'] ?? null,
+                'keterangan' => $data['keterangan'] ?? null,
+            ]);
+
+            // baris pertama Riwayat Kontrol = data saat keluhan dilaporkan (sama dengan Laporan Kesehatan)
+            $kontrolAwal = $keluhan->kontrol()->make($isian + $rujukan + [
+                'tanggal_kontrol' => $waktuLaporan->toDateString(),
+                'hasil_kontrol' => $data['hasil_pemeriksaan'] ?? $data['keluhan'],
+            ]);
+            $kontrolAwal->created_at = $waktuLaporan;
+            $kontrolAwal->save();
+
+            return $keluhan;
+        });
 
         LogAktivitas::catat('Tambah', self::SUMBER_LOG,
             "Keluhan taruna {$keluhan->nama} ditambahkan pada KLB {$klb->nama} oleh pemeriksa {$keluhan->pemeriksa->nama}: {$keluhan->keluhan}, terapi {$keluhan->terapi}".Keluhan::teksRujukan(...array_values($rujukan)).'.');
 
         return redirect()->route('klb.show', $klb)->with('popup', [
             'nada' => 'keluhan',
-            'judul' => 'Keluhan tercatat',
+            'judul' => 'Keluhan berhasil ditambahkan',
             'pesan' => "Keluhan {$keluhan->nama} sudah masuk {$klb->nama}".Keluhan::teksRujukan(...array_values($rujukan)).'.',
         ]);
     }

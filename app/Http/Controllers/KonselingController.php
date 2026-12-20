@@ -61,10 +61,12 @@ class KonselingController extends Controller
 
         // draf yang diisi bersama hanya disimpan sekali, oleh akun yang lebih dulu menekan simpan
         if ($oleh = Kolaborasi::catatSimpan($request->input('_kolab'), $request->user())) {
-            return redirect()->route('laporan-kesehatan.index')->with('status', "Keluhan psikologi ini sudah disimpan oleh $oleh.");
+            return redirect()->route('laporan-kesehatan.index')->with('popup', [
+                'nada' => 'keluhan', 'judul' => 'Keluhan berhasil ditambahkan', 'pesan' => "Keluhan psikologi ini sudah disimpan oleh $oleh.",
+            ]);
         }
         $lanjut = (bool) $data['lanjut_konseling'];
-        $konseling = KeluhanPsikologi::create([
+        $konseling = Kolaborasi::simpan($request->input('_kolab'), $request->user(), fn () => KeluhanPsikologi::create([
             'taruna_id' => $data['taruna_id'],
             'created_by' => $request->user()->id,
             'pemeriksa_id' => $data['pemeriksa_id'],
@@ -74,14 +76,14 @@ class KonselingController extends Controller
             'lanjut_konseling' => $lanjut,
             'tanggal_konseling_selanjutnya' => $data['tanggal_konseling_selanjutnya'] ?? null,
             'selesai_at' => $lanjut ? null : now(),
-        ]);
+        ]));
 
         LogAktivitas::catat('Tambah', self::SUMBER_LOG,
             "Keluhan psikologi taruna {$konseling->taruna->nama} ditambahkan oleh pemeriksa {$konseling->pemeriksa->nama}: {$konseling->keluhan}, terapi {$konseling->terapi}, {$this->ringkasLanjut($konseling)}.");
 
         return redirect()->route('laporan-kesehatan.index')->with('popup', [
             'nada' => 'keluhan',
-            'judul' => 'Keluhan tercatat',
+            'judul' => 'Keluhan berhasil ditambahkan',
             'pesan' => "Keluhan psikologi {$konseling->taruna->nama} sudah masuk Laporan Kesehatan.",
         ]);
     }

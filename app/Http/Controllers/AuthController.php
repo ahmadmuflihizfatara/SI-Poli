@@ -51,7 +51,7 @@ class AuthController extends Controller
         return redirect()->intended(route('dashboard'));
     }
 
-    /** Pengaturan: pengguna mengganti kata sandinya sendiri. Berhasil → dashboard dengan popup. */
+    /** Pengaturan: pengguna mengganti kata sandinya sendiri. Berhasil → dashboard dengan popup; akun baru disambut tutorial. */
     public function ubahSandi(Request $request): RedirectResponse
     {
         $data = $request->validate([
@@ -61,11 +61,17 @@ class AuthController extends Controller
             ['current_password' => 'kata sandi saat ini', 'password' => 'kata sandi baru']);
 
         $user = $request->user();
+        // Akun lama yang sandinya diatur ulang admin juga wajib mengganti sandi, tetapi sudah pernah tercatat menggantinya sendiri
+        $akunBaru = $user->wajib_ganti_sandi && LogAktivitas::where(['user_id' => $user->id, 'sumber_daya' => 'Pengaturan'])->doesntExist();
         $user->forceFill([
             'password' => $data['password'], 'remember_token' => Str::random(60),
             'wajib_ganti_sandi' => false,
         ])->save();
         LogAktivitas::catat('Edit', 'Pengaturan', "Akun {$user->username} mengubah kata sandinya sendiri.");
+
+        if ($akunBaru) {
+            return redirect()->route('dashboard')->with('tutorial', true);
+        }
 
         return redirect()->route('dashboard')->with('popup', [
             'judul' => 'Kata sandi berhasil diubah',

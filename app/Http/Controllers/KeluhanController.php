@@ -76,7 +76,9 @@ class KeluhanController extends Controller
         $data = $request->validated();
         // draf yang diisi bersama hanya disimpan sekali, oleh akun yang lebih dulu menekan simpan
         if ($oleh = Kolaborasi::catatSimpan($request->input('_kolab'), $request->user())) {
-            return redirect()->route('laporan-kesehatan.index')->with('status', "Keluhan ini sudah disimpan oleh $oleh.");
+            return redirect()->route('laporan-kesehatan.index')->with('popup', [
+                'nada' => 'keluhan', 'judul' => 'Keluhan berhasil ditambahkan', 'pesan' => "Keluhan ini sudah disimpan oleh $oleh.",
+            ]);
         }
         $data['terapi'] = Keluhan::terapiDariObat($data['obat']);
         $waktuLaporan = Carbon::parse($data['waktu_laporan']);
@@ -84,7 +86,7 @@ class KeluhanController extends Controller
         $taruna = Taruna::findOrFail($data['taruna_id']);
 
         $rujukan = Keluhan::rujukanDariIsian($data);
-        $keluhan = DB::transaction(function () use ($taruna, $data, $waktuLaporan, $rujukan): Keluhan {
+        $keluhan = Kolaborasi::simpan($request->input('_kolab'), $request->user(), function () use ($taruna, $data, $waktuLaporan, $rujukan): Keluhan {
             $keluhan = Keluhan::create([
                 'taruna_id' => $taruna->id,
                 'created_by' => auth()->id(),
@@ -128,7 +130,7 @@ class KeluhanController extends Controller
 
         return redirect()->route('laporan-kesehatan.index')->with('popup', [
             'nada' => 'keluhan',
-            'judul' => 'Keluhan tercatat',
+            'judul' => 'Keluhan berhasil ditambahkan',
             'pesan' => "Keluhan {$taruna->nama} sudah masuk Laporan Kesehatan".Keluhan::teksRujukan(...array_values($rujukan)).'.',
         ]);
     }

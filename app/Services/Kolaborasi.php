@@ -3,11 +3,14 @@
 namespace App\Services;
 
 use App\Models\User;
+use Closure;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Pengisian formulir bersama: akun-akun di halaman yang sama saling melihat kursor, isian yang sedang difokuskan, dan nilai isian.
@@ -179,6 +182,25 @@ class Kolaborasi
 
             return null;
         });
+    }
+
+    /**
+     * Simpan data formulir dalam satu transaksi setelah catatSimpan. Bila gagal, tanda "sudah disimpan" dicabut:
+     * kiriman ulang harus benar-benar tersimpan, bukan dianggap dobel padahal datanya tidak pernah masuk.
+     */
+    public static function simpan(?string $token, User $user, Closure $simpan): mixed
+    {
+        try {
+            return DB::transaction($simpan);
+        } catch (Throwable $galat) {
+            if ($t = self::baca($token, $user)) {
+                self::ubahKanal($t['k'], function (array &$s): void {
+                    $s['simpan'] = null;
+                });
+            }
+
+            throw $galat;
+        }
     }
 
     /** @return array<string, int> nama isian => id akun yang paling dulu memfokuskannya */
