@@ -50,8 +50,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('ekspor', fn (Request $request) => Limit::perMinute(10)->by((string) ($request->user()?->id ?? $request->ip())));
 
         Gate::define('admin', fn (User $user) => $user->role === 'admin');
-        // Dokter mendapat bagian KLB tanpa otomatis memperoleh bagian perawat lainnya.
-        Gate::define('bagian-perawat', fn (User $user) => in_array($user->role, ['admin', 'perawat'], true));
+        // Dokter memegang semua kemampuan perawat, ditambah kemampuan khusus dokter (tambah/kelola rikkes, buat KLB).
+        Gate::define('bagian-perawat', fn (User $user) => in_array($user->role, ['admin', 'perawat', 'dokter'], true));
         // Pemeriksaan kesehatan (rikkes): dokter ikut mengakses, tetapi hanya dokter & admin yang boleh menambah.
         // Pengasuh ikut rikkes, tetapi hanya melihat kegiatan yang masih aktif (tanpa menambah/mengubah hasil).
         Gate::define('bagian-pemeriksaan', fn (User $user) => in_array($user->role, ['admin', 'perawat', 'dokter', 'pengasuh'], true));

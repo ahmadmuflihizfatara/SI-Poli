@@ -296,6 +296,21 @@ class LaporanKesehatanTest extends TestCase
             ->assertOk()->assertSee('pl-sukses--sembuh', false)->assertSee('pl-efek-konfeti', false);
     }
 
+    public function test_dokter_memegang_kemampuan_perawat_mencatat_kontrol_menyatakan_sembuh_dan_ekspor_riwayat(): void
+    {
+        $this->seed([TarunaSeeder::class, PegawaiSeeder::class]);
+        $taruna = Taruna::first();
+        $keluhan = Keluhan::create(['taruna_id' => $taruna->id, 'tanggal_awal' => today(), 'keluhan' => 'Demam', 'terapi' => 'Paracetamol', 'status' => 'Ringan']);
+        $this->actingAs(User::factory()->create(['role' => 'dokter']));
+
+        $this->post(route('laporan-kesehatan.kontrol.update', $keluhan), [
+            'hasil_pemeriksaan' => 'Membaik', 'pemeriksa_id' => Pegawai::first()->id, 'obat' => [['nama' => 'Paracetamol']], 'perlu_rujukan' => '0',
+        ])->assertSessionHasNoErrors();
+        $this->patch(route('laporan-kesehatan.toggle-sembuh', $keluhan))->assertRedirect();
+        $this->assertSame('Sembuh', $keluhan->fresh()->status_pemulihan);
+        $this->get(route('riwayat-kesehatan.ekspor.satu', $taruna))->assertDownload("riwayat-kesehatan-{$taruna->npm}.pdf");
+    }
+
     public function test_tempat_rujukan_opsional_saat_kontrol_dan_bisa_diisi_kemudian(): void
     {
         $this->seed([TarunaSeeder::class, PegawaiSeeder::class]);
