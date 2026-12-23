@@ -214,6 +214,7 @@ return [
             ['[data-buka-kontrol]', 'Catat kontrol', 'Taruna datang kontrol? Klik di sini dan isi hasilnya. Obat terakhir sudah terisi, Anda tinggal menyesuaikan.', 'pose' => 'mengisi'],
             ['.ik-baris__buka', 'Riwayat kontrol', 'Setiap kontrol tersimpan sebagai satu baris. Klik tanggalnya untuk membaca hasil lengkapnya.'],
             ['[data-ubah-rujukan]', 'Tempat rujukan', 'Tempat rujukan belum pasti saat dicatat? Isi atau perbaiki nanti lewat tombol ini.'],
+            ['[data-ubah-keparahan]', 'Ubah tingkat keparahan', 'Kondisinya membaik atau memburuk? Ganti tingkatnya lewat tombol ini, misalnya dari berat ke sedang. Warnanya di tabel laporan ikut berubah.'],
             ['.ik-sembuh', 'Nyatakan sembuh', 'Klik ini hanya kalau taruna benar-benar pulih. Status sembuh tidak bisa dikembalikan.', 'pose' => 'perhatian'],
         ],
     ],

@@ -93,10 +93,12 @@ class LaporanKesehatanTest extends TestCase
         $this->assertSame([$taruna->kamar, 'Keseleo', 'Kompres'], [$data['kamar'], $data['keluhan'], $data['terapi']]);
         $this->assertSame(route('laporan-kesehatan.toggle-sembuh', $keluhan), $data['sembuh']);
         $this->assertSame(route('laporan-kesehatan.show', $keluhan).'#catat-kontrol', $data['edit']);
+        $this->assertSame(route('laporan-kesehatan.show', $keluhan).'#ubah-keparahan', $data['keparahan']);
 
         $keluhan->update(['status_pemulihan' => 'Sembuh']);
         $data = $info($this->actingAs($admin)->get(route('laporan-kesehatan.index')));
         $this->assertNull($data['sembuh']);
+        $this->assertNull($data['keparahan']);
         $this->assertSame('Sudah sembuh', $data['alasan']);
     }
 
@@ -200,6 +202,60 @@ class LaporanKesehatanTest extends TestCase
         $this->assertSame(['118/76', '37.8', 88, 98, null, 3, 'Paracetamol · Bila demam', '2026-11-02'], [
             $kontrol->tekanan_darah, (string) $kontrol->suhu, $kontrol->nadi, $kontrol->saturasi, $kontrol->pernapasan, $kontrol->skala_nyeri, $kontrol->terapi, $kontrol->tanggal_kontrol_selanjutnya->toDateString(),
         ]);
+    }
+
+    public function test_popup_catat_kontrol_menyembunyikan_tanda_vital_lanjutan_di_balik_toggle(): void
+    {
+        $this->seed(TarunaSeeder::class);
+        $keluhan = Keluhan::create(['taruna_id' => Taruna::first()->id, 'tanggal_awal' => today(), 'keluhan' => 'Demam', 'terapi' => 'Paracetamol', 'status' => 'Ringan']);
+        $this->actingAs(User::factory()->create(['role' => 'perawat']));
+
+        $this->get(route('laporan-kesehatan.show', $keluhan))->assertOk()
+            ->assertSeeInOrder(['id="catat-kontrol"', 'id="sistolik"', 'id="suhu"', 'id="nadi"', '<details class="pl-lanjutan" onchange="this.open = true" >',
+                'id="saturasi"', 'id="pernapasan"', 'name="skala_nyeri"', '</details>', 'id="hasil_pemeriksaan"'], false);
+    }
+
+    public function test_tingkat_keparahan_bisa_diubah_dan_tercatat_di_log(): void
+    {
+        $this->seed(TarunaSeeder::class);
+        $keluhan = Keluhan::create(['taruna_id' => Taruna::first()->id, 'tanggal_awal' => today(), 'keluhan' => 'Demam', 'terapi' => 'Paracetamol', 'status' => 'Berat']);
+        $this->actingAs(User::factory()->create(['role' => 'perawat']));
+
+        $this->patch(route('laporan-kesehatan.keparahan', $keluhan), ['status' => 'Sedang'])
+            ->assertRedirect(route('laporan-kesehatan.show', $keluhan))->assertSessionHas('popup.nada', 'sedang');
+        $this->assertSame('Sedang', $keluhan->fresh()->status);
+        $this->assertStringContainsString('diubah dari Berat menjadi Sedang', LogAktivitas::sole()->pesan);
+        $this->get(route('laporan-kesehatan.index'))->assertSee('data-status="sedang"', false)->assertDontSee('data-status="berat"', false);
+
+        // tingkat yang sama tidak menambah log
+        $this->patch(route('laporan-kesehatan.keparahan', $keluhan), ['status' => 'Sedang'])->assertSessionMissing('popup');
+        $this->assertSame(1, LogAktivitas::count());
+    }
+
+    public function test_ubah_tingkat_keparahan_menampilkan_popup_dengan_efek_sesuai_tingkatnya(): void
+    {
+        $this->seed(TarunaSeeder::class);
+        $keluhan = Keluhan::create(['taruna_id' => Taruna::first()->id, 'tanggal_awal' => today(), 'keluhan' => 'Demam', 'terapi' => 'Paracetamol', 'status' => 'Ringan']);
+        $this->actingAs(User::factory()->create(['role' => 'perawat']));
+
+        foreach ([['Ringan', 'Sedang', 'radar'], ['Sedang', 'Berat', 'sirene'], ['Berat', 'Ringan', 'gelembung']] as [$lama, $baru, $efek]) {
+            $this->followingRedirects()->patch(route('laporan-kesehatan.keparahan', $keluhan), ['status' => $baru])->assertOk()
+                ->assertSee('pl-sukses--'.strtolower($baru), false)->assertSee("pl-efek-$efek", false)
+                ->assertSee("diubah dari $lama menjadi $baru.");
+        }
+    }
+
+    public function test_tingkat_keparahan_menolak_nilai_lain_dan_keluhan_yang_sudah_sembuh(): void
+    {
+        $this->seed(TarunaSeeder::class);
+        $keluhan = Keluhan::create(['taruna_id' => Taruna::first()->id, 'tanggal_awal' => today(), 'keluhan' => 'Demam', 'terapi' => 'Paracetamol', 'status' => 'Berat']);
+        $this->actingAs(User::factory()->create(['role' => 'perawat']));
+
+        $this->patch(route('laporan-kesehatan.keparahan', $keluhan), ['status' => 'Kritis'])->assertSessionHasErrors('status');
+        $keluhan->update(['status_pemulihan' => 'Sembuh']);
+        $this->patch(route('laporan-kesehatan.keparahan', $keluhan), ['status' => 'Sedang'])->assertForbidden();
+        $this->assertSame('Berat', $keluhan->fresh()->status);
+        $this->get(route('laporan-kesehatan.show', $keluhan))->assertDontSee('id="ubah-keparahan"', false);
     }
 
     public function test_tanda_vital_catat_kontrol_opsional_tapi_tekanan_darah_harus_sepasang(): void

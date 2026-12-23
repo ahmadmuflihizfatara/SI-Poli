@@ -1,5 +1,5 @@
 {{-- partials/popup-hasil.blade.php — popup hasil aksi beranimasi, terbuka sekali dari flash session 'popup' (diikutkan partials.sidebar, jadi berlaku di semua halaman).
-     Controller: ->with('popup', ['judul' => '...', 'pesan' => '...', 'nada' => 'sukses'|'hapus'|'gagal'|'keluhan'|'kontrol'|'sembuh', 'tombol' => 'opsional']).
+     Controller: ->with('popup', ['judul' => '...', 'pesan' => '...', 'nada' => 'sukses'|'hapus'|'gagal'|'keluhan'|'kontrol'|'sembuh'|'ringan'|'sedang'|'berat', 'tombol' => 'opsional']).
      sukses: lingkaran & centang tergambar, cincin berdenyut, serpihan warna memancar.
      hapus (hapus data, nonaktifkan akun): tanda minus merah tergambar, ikon bergoyang, serpihan merah.
      gagal (ditolak sistem): silang merah tergambar dua goresan, kartu menggeleng, dua cincin merah berdenyut, tanpa serpihan.
@@ -7,12 +7,15 @@
      cincin emas berdenyut, serpihan memancar, dan konfeti berjatuhan.
      kontrol (catat kontrol): hati koral tergambar lalu berdetak; efek garis EKG berjalan melintasi kartu.
      sembuh (nyatakan sembuh): perisai terisi hijau & centang putih; efek sinar emas berputar dan konfeti berjatuhan.
+     ringan / sedang / berat (ubah tingkat keparahan, ikon sama dengan penanda tingkatnya):
+       ringan = centang hijau bernapas pelan, gelembung hijau melayang naik; sedang = tanda seru kuning berayun, radar kuning menyapu;
+       berat = segitiga merah berdenyut cepat, lampu sirene berputar, kartu bergetar dan berpendar merah.
      'ke' => url: menutup popup pindah ke url itu (dipakai errors/minimal). Gaya .pl-sukses di pulih.css. --}}
 @php
     $nada ??= 'sukses';
     $warna = match ($nada) {
         'hapus' => ['var(--danger)', 'var(--secondary-300)', 'var(--neutral-400)'],
-        'gagal', 'kontrol', 'sembuh' => [],
+        'gagal', 'kontrol', 'sembuh', 'ringan', 'sedang', 'berat' => [],
         default => ['var(--primary-700)', 'var(--primary-400)', 'var(--tertiary-500)', 'var(--secondary-300)'],
     };
     $goresan = match ($nada) {
@@ -38,6 +41,12 @@
             ['perisai', 'M12 2.714A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z'],
             ['centang', 'M9 12.75 11.25 15 15 9.75'],
         ],
+        'ringan' => [['garis', 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z'], ['isi', 'M9 12.75 11.25 15 15 9.75']],
+        'sedang' => [['garis', 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z'], ['isi', 'M12 7.75v5'], ['isi', 'M12 16h.01']],
+        'berat' => [
+            ['garis', 'M2.697 16.126c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126Z'],
+            ['isi', 'M12 9v3.75'], ['isi', 'M12 15.75h.01'],
+        ],
     ][$nada] ?? null;
     $warnaKonfeti = ['var(--primary-700)', 'var(--tertiary-500)', 'var(--secondary-500)', 'var(--primary-400)', 'var(--secondary-300)'];
 @endphp
@@ -59,6 +68,17 @@
                     @break
                 @case ('sembuh')
                     <i class="pl-efek-sinar"></i>
+                    @break
+                @case ('ringan')
+                    @foreach ([[-8.5, .2, 1], [-6, .9, .6], [-3.75, 0, .8], [-1.25, .6, .5], [1.5, .25, .7], [4, .8, 1], [6.25, .1, .55], [8.5, .55, .85]] as [$x, $tunda, $skala])
+                        <i class="pl-efek-gelembung" style="--x: {{ $x }}rem; --t: {{ $tunda }}s; --s: {{ $skala }}"></i>
+                    @endforeach
+                    @break
+                @case ('sedang')
+                    <i class="pl-efek-radar"></i>
+                    @break
+                @case ('berat')
+                    <i class="pl-efek-sirene"></i>
                     @break
             @endswitch
             @foreach (in_array($nada, ['keluhan', 'sembuh'], true) ? range(0, 23) : [] as $i)

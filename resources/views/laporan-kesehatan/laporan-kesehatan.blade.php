@@ -68,6 +68,8 @@
         .lk-pop__blokkepala .pl-badge::before { display: none; } /* badge tingkat keparahan: warna latar = tingkat, tanpa titik */
         .lk-pop__blokkepala .pl-badge { padding: .3125rem .75rem; background: var(--w, var(--cloud)); color: var(--wt, #fff); font: 700 max(13px, .8125rem)/1.2 var(--font-sans); letter-spacing: .01em; }
         .lk-pop__blokkepala small { color: var(--text-muted); font: 500 max(12px, .75rem)/1.3 var(--font-sans); }
+        .lk-pop__blokkepala .pl-icon-btn { width: 1.875rem; height: 1.875rem; margin-left: auto; }
+        .lk-pop__blokkepala .pl-icon-btn svg { width: .9375rem; height: .9375rem; }
         .lk-pop__aksi { display: flex; gap: .5rem; }
         .lk-pop__aksi > * { flex: 1; justify-content: center; }
         .lk-pop__aksi form { display: flex; }
@@ -195,6 +197,7 @@
                                 'telat' => $hariTelat > 0 ? "Terlambat {$hariTelat} hari" : ($kontrol?->isToday() ? 'Hari ini' : null),
                                 'sembuh' => $alasan ? null : route('laporan-kesehatan.toggle-sembuh', $r),
                                 'edit' => $alasan ? null : route('laporan-kesehatan.show', $r).'#catat-kontrol', // popup Catat Kontrol di halaman detail
+                                'keparahan' => $alasan ? null : route('laporan-kesehatan.show', $r).'#ubah-keparahan',
                                 'alasan' => $alasan,
                             ];
                         @endphp
@@ -275,6 +278,9 @@
             <div class="lk-pop__blokkepala">
                 <span class="pl-badge" data-isi="status"></span>
                 <small data-isi="pemulihan"></small>
+                <a class="pl-icon-btn" data-aksi="keparahan" aria-label="Ubah tingkat keparahan" title="Ubah tingkat keparahan">
+                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125"/></svg>
+                </a>
             </div>
             <dl class="lk-pop__isi">
                 <div><dt>Awal keluhan</dt><dd data-isi="awal"></dd></div>
@@ -340,6 +346,8 @@
                     dialogSembuh.showModal();
                 });
                 if (d.edit) { tautanEdit.href = d.edit; }
+                const tautanKeparahan = el.querySelector('[data-aksi="keparahan"]');
+                if (d.keparahan) { tautanKeparahan.href = d.keparahan; } else { tautanKeparahan.remove(); }
                 // aksi tidak tersedia: tombol tetap tampil tapi nonaktif, alasannya di tooltip
                 tautanEdit.toggleAttribute('aria-disabled', !d.edit);
                 tautanEdit.style.pointerEvents = d.edit ? '' : 'none';
@@ -364,7 +372,7 @@
                 daftar.replaceChildren(...infos.map((i) => {
                     const el = blok.content.cloneNode(true).firstElementChild;
                     isiBlok(el, i);
-                    if (infos.length > 1) { el.querySelector('.lk-pop__aksi').remove(); }
+                    if (infos.length > 1) { el.querySelectorAll('.lk-pop__aksi, [data-aksi="keparahan"]').forEach((e) => e.remove()); }
                     return el;
                 }));
             };

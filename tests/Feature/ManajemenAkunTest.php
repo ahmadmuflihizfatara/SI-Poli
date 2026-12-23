@@ -133,6 +133,17 @@ class ManajemenAkunTest extends TestCase
         $this->assertNotNull($perawat->fresh()->nonaktif_at);
     }
 
+    public function test_nama_pengguna_bertitik_bisa_dibuat_dan_dipakai_masuk(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->withSession(['auth.password_confirmed_at' => time()])
+            ->post(route('akun.store'), ['name' => 'Budi Santoso', 'username' => 'budi.santoso', 'role' => 'perawat', 'password' => 'rahasia123', 'password_confirmation' => 'rahasia123'])
+            ->assertSessionHasNoErrors();
+        $this->post(route('logout'));
+
+        $this->post(route('login.store'), ['username' => 'budi.santoso', 'password' => 'rahasia123'])->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs(User::firstWhere('username', 'budi.santoso'));
+    }
+
     /** @return array<string, array{string}> */
     public static function namaPenggunaLemah(): array
     {
@@ -141,6 +152,10 @@ class ManajemenAkunTest extends TestCase
             'akun umum' => ['administrator'],
             'kurang dari 5 karakter' => ['sari'],
             'huruf besar menyamarkan nama terlarang' => ['Admin'],
+            'titik di awal' => ['.sari'],
+            'titik di akhir' => ['sari.'],
+            'titik berurutan' => ['sari..perawat'],
+            'spasi' => ['sari perawat'],
         ];
     }
 
@@ -199,6 +214,7 @@ class ManajemenAkunTest extends TestCase
             $this->get(route('laporan-kesehatan.create'))->assertForbidden();
             $this->patch(route('laporan-kesehatan.toggle-sembuh', $keluhan))->assertForbidden();
             $this->post(route('laporan-kesehatan.kontrol.update', $keluhan))->assertForbidden();
+            $this->patch(route('laporan-kesehatan.keparahan', $keluhan), ['status' => 'Berat'])->assertForbidden();
             $this->get(route('riwayat-kesehatan.index'))->assertForbidden();
             // Pengasuh boleh membuka rikkes aktif (lihat PemeriksaanTest), asisten kesehatan tidak
             $this->get(route('pemeriksaan-kesehatan.show', $kegiatan))->assertStatus($role === 'pengasuh' ? 200 : 403);
@@ -206,5 +222,6 @@ class ManajemenAkunTest extends TestCase
             $this->get(route('laporan-kesehatan.psikologi.create'))->assertForbidden();
         }
         $this->assertNotSame('Sembuh', $keluhan->fresh()->status_pemulihan);
+        $this->assertSame('Ringan', $keluhan->fresh()->status);
     }
 }

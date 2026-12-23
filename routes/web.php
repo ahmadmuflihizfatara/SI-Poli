@@ -85,6 +85,7 @@ Route::middleware(['auth', 'auth.session', 'cache.headers:no_store;private'])->g
         Route::controller(KeluhanController::class)->prefix('laporan-kesehatan')->name('laporan-kesehatan.')->group(function () {
             Route::middleware('can:edit-data')->group(function () {
                 Route::patch('/{keluhan}/toggle-sembuh', 'toggleSembuh')->name('toggle-sembuh');
+                Route::patch('/{keluhan}/keparahan', 'updateKeparahan')->name('keparahan');
                 Route::post('/{keluhan}/kontrol', 'updateKontrol')->name('kontrol.update');
                 Route::patch('/{keluhan}/kontrol/{kontrol}/rujukan', 'updateRujukan')->whereNumber('kontrol')->name('kontrol.rujukan');
             });

@@ -12,16 +12,6 @@
         @media (max-width: 640px) { .kb-waktu { grid-template-columns: minmax(0, 1fr); } }
         /* skala nyeri NRS 0–10 (partial input-vital): tombol angka rapat */
         .kb-form .pl-nrs .pl-option { justify-content: center; padding: 0; border-radius: .75rem; font-variant-numeric: tabular-nums; }
-        /* tingkat keparahan: ikon + warna semantik (hijau/kuning/merah) saat dipilih */
-        .kb-parah svg { width: 1.125rem; height: 1.125rem; flex: none; }
-        .kb-parah--ringan svg { color: #146b5f; }
-        .kb-parah--sedang svg { color: #a88508; }
-        .kb-parah--berat svg { color: #b42318; }
-        .kb-form .kb-parah--ringan:has(input:checked) { background: #146b5f; color: #fff; }
-        .kb-form .kb-parah--sedang:has(input:checked) { background: #f4cf57; color: #232620; }
-        .kb-form .kb-parah--berat:has(input:checked) { background: #b42318; color: #fff; }
-        .kb-form .kb-parah:has(input:checked) svg { color: currentColor; }
-        .kb-form .kb-parah:has(input:checked):hover { filter: brightness(.93); }
         /* baris terapi/obat: bernomor, kolom terapi : aturan pakai = 3 : 1 (sama dengan popup Catat Kontrol) */
         .kb-form #daftar-obat { counter-reset: obat; }
         .kb-form [data-baris-obat] { align-items: flex-start; }
@@ -42,13 +32,6 @@
         $klb ??= null;
         $kembali = $klb ? route('klb.show', $klb) : route('laporan-kesehatan.index');
         $wajib = '<span class="pl-req" aria-hidden="true">*</span>';
-        $ikonTanda = 'M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z';
-        // [tingkat, kelas warna, ikon, hari kontrol yang diisi otomatis (harus ada di Keluhan::PINTASAN_KONTROL)]
-        $keparahan = [
-            ['Ringan', 'kb-parah--ringan', 'M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', 7],
-            ['Sedang', 'kb-parah--sedang', 'M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z', 3],
-            ['Berat', 'kb-parah--berat', $ikonTanda, 1],
-        ];
         // [nomor, judul, penjelasan, tahap terbuka]
         $bagian = [
             'umum' => [1, 'Informasi Umum', 'Taruna yang melapor, waktu laporan, dan pegawai pemeriksa.', 1],
@@ -115,7 +98,7 @@
                             @break
 
                         @case('kondisi')
-                            @include('laporan-kesehatan.partials.input-vital', ['wajib' => $wajib, 'lanjutan' => true])
+                            @include('laporan-kesehatan.partials.input-vital', ['wajib' => $wajib])
                             @break
 
                         @case('keluhan')
@@ -139,17 +122,7 @@
                         @case('lanjut')
                             <div class="pl-fields kb-lanjut">
                                 @unless ($klb)
-                                <fieldset class="pl-field">
-                                    <legend class="mb-2">Tingkat keparahan{!! $wajib !!}</legend>
-                                    <div class="pl-options">
-                                        @foreach ($keparahan as [$s, $kelas, $ikon, $hari])
-                                            <label class="pl-option kb-parah {{ $kelas }}">
-                                                <input type="radio" name="status" value="{{ $s }}" data-hari-kontrol="{{ $hari }}" required @checked(old('status') === $s)>
-                                                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $ikon }}"/></svg>{{ $s }}
-                                            </label>
-                                        @endforeach
-                                    </div>
-                                </fieldset>
+                                @include('laporan-kesehatan.partials.input-keparahan', ['terpilih' => old('status')])
                                 @endunless
                                 @include('laporan-kesehatan.partials.input-kontrol', [
                                     'petunjuk' => $klb ? null : 'Terisi otomatis saat tingkat keparahan dipilih: Ringan 1 minggu, Sedang 3 hari, Berat besok. Bisa diubah atau dikosongkan.',

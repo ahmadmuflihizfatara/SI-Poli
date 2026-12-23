@@ -162,6 +162,29 @@ class KeluhanController extends Controller
         ]);
     }
 
+    /** Ubah tingkat keparahan (Ringan/Sedang/Berat) mengikuti kondisi taruna; perubahannya tercatat di log. */
+    public function updateKeparahan(Request $request, Keluhan $keluhan)
+    {
+        abort_if($keluhan->status_pemulihan === 'Sembuh', 403, 'Taruna sudah dinyatakan sembuh, keluhan tidak bisa diperbarui lagi.');
+
+        $data = $request->validate(['status' => 'required|in:Ringan,Sedang,Berat'], [], ['status' => 'tingkat keparahan']);
+        $lama = $keluhan->status;
+        $kembali = redirect()->route('laporan-kesehatan.show', $keluhan);
+        if ($lama === $data['status']) {
+            return $kembali;
+        }
+
+        $keluhan->update($data);
+        LogAktivitas::catat('Edit', self::SUMBER_LOG,
+            "Tingkat keparahan keluhan taruna {$keluhan->taruna->nama} diubah dari {$lama} menjadi {$data['status']}.", $keluhan->id);
+
+        return $kembali->with('popup', [
+            'nada' => strtolower($data['status']), // animasi popup mengikuti tingkat barunya
+            'judul' => "Tingkat keparahan {$data['status']}",
+            'pesan' => "Keluhan {$keluhan->taruna->nama} diubah dari {$lama} menjadi {$data['status']}.",
+        ]);
+    }
+
     public function updateKontrol(StoreKontrolRequest $request, Keluhan $keluhan)
     {
         abort_if($keluhan->status_pemulihan === 'Sembuh', 403, 'Taruna sudah dinyatakan sembuh, keluhan tidak bisa diperbarui lagi.');

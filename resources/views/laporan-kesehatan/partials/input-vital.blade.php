@@ -1,9 +1,8 @@
 {{-- laporan-kesehatan/partials/input-vital.blade.php — isian Kondisi Kesehatan (tanda vital + skala nyeri) untuk Tambah keluhan dan popup Catat Kontrol.
      Pakai: @include('laporan-kesehatan.partials.input-vital', ['wajib' => $wajib]). Nilai lama dari old(); aturan server di Keluhan::aturanVital().
-     'lanjutan' => true = saturasi, pernapasan, dan skala nyeri disembunyikan di balik toggle "Lanjutan" (Tambah keluhan).
+     Yang langsung tampil hanya tekanan darah, suhu, dan nadi; saturasi, pernapasan, dan skala nyeri ada di balik toggle "Lanjutan".
      Tiap [data-vital] punya penanda [data-tanda] (Periksa nilai / Tinggi / Demam / Rendah) yang ditulis skrip di bawah. --}}
 @php
-    $lanjutan ??= false;
     $bukaLanjutan = collect(['saturasi', 'pernapasan', 'skala_nyeri'])->contains(fn ($k) => filled(old($k)) || $errors->has($k));
     $batas = \App\Models\Keluhan::BATAS_VITAL;
     // Tanda vital selain tekanan darah. Rentang normal ditulis sebagai teks bantuan, bukan placeholder (placeholder tampak seperti nilai terisi).
@@ -31,7 +30,7 @@
         <span class="pl-vital-tanda" data-tanda hidden aria-live="polite"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $ikonVital }}"/></svg><span data-tanda-teks></span></span>
     </div>
     @foreach ($vital as [$name, $label, $satuan, $normal, $rendah, $tinggi, $labelTinggi, $req, $step])
-        @if ($lanjutan && $name === 'saturasi')
+        @if ($name === 'saturasi')
             </div>
             {{-- nilai yang diisi akun lain (pengisian bersama) membuka toggle supaya tidak tersembunyi --}}
             <details class="pl-lanjutan" onchange="this.open = true" {{ $bukaLanjutan ? 'open' : '' }}>
@@ -58,9 +57,7 @@
         <div class="pl-nrs-ujung pl-field-hint" id="nyeri-hint"><span>0 · Tidak nyeri</span><span>10 · Nyeri terhebat</span></div>
     </fieldset>
 </div>
-@if ($lanjutan)
-    </details>
-@endif
+</details>
 
 <script>
     // Penanda tanda vital: "Periksa nilai" bila di luar batas isian, tinggi bila ≥ data-tinggi, "Rendah" bila < data-rendah

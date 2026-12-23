@@ -48,7 +48,7 @@
     .kb-form .pl-date--isian { min-height: var(--tinggi-isian); border-radius: var(--radius-button); }
     .kb-form .pl-option { min-height: 2.5rem; padding: 0 1rem; transition: background-color .15s, box-shadow .15s; }
     .kb-form .pl-option:hover:not(:has(input:checked)):not(:has(input:disabled)) { background: var(--cloud); box-shadow: inset 0 0 0 1px var(--strong); }
-    .kb-form .pl-option:not(.kb-parah):has(input:checked):hover { background: var(--strong-hover); }
+    .kb-form .pl-option:not(.pl-parah):has(input:checked):hover { background: var(--strong-hover); }
     .kb-form .pl-btn-ghost:hover { background: var(--cloud); box-shadow: inset 0 0 0 1px var(--strong); opacity: 1; }
     .kb-form [data-petunjuk] { margin: 0 auto 0 0; }
     /* pilihan selebar isinya, tanggal berikutnya mengisi sisa baris */

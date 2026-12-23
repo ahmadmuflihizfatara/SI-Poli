@@ -27,6 +27,11 @@ class AkunController extends Controller
         'perawat', 'dokter', 'psikolog', 'asisten', 'asisten_kesehatan', 'pengasuh',
     ];
 
+    /** Huruf kecil, angka, - dan _; titik hanya sebagai pemisah di tengah ("budi.santoso"). Dipakai validasi dan atribut pattern formulir. */
+    public const POLA_USERNAME = '[a-z0-9_\-]+(\.[a-z0-9_\-]+)*';
+
+    public const PESAN_USERNAME = 'Nama pengguna hanya boleh berisi huruf kecil, angka, titik, - dan _. Titik tidak boleh di awal, di akhir, atau berurutan.';
+
     public function index(Request $request): View
     {
         $q = $request->validate(['q' => 'nullable|string|max:100'])['q'] ?? null;
@@ -53,10 +58,10 @@ class AkunController extends Controller
     {
         $data = $request->validate([
             'name' => 'required|string|max:100',
-            'username' => ['required', 'alpha_dash', 'lowercase', 'min:5', 'max:50', Rule::notIn(self::USERNAME_TERLARANG), 'unique:users,username'],
+            'username' => ['required', 'string', 'regex:/^'.self::POLA_USERNAME.'$/D', 'min:5', 'max:50', Rule::notIn(self::USERNAME_TERLARANG), 'unique:users,username'],
             'role' => ['required', Rule::in(array_keys(self::ROLE))],
             'password' => ['required', 'confirmed', Password::defaults()],
-        ], ['username.not_in' => 'Nama pengguna ini mudah ditebak; gunakan identitas personal (misalnya nama lengkap atau NIP).'],
+        ], ['username.regex' => self::PESAN_USERNAME, 'username.not_in' => 'Nama pengguna ini mudah ditebak; gunakan identitas personal (misalnya nama lengkap atau NIP).'],
             ['name' => 'nama lengkap', 'username' => 'nama pengguna', 'password' => 'kata sandi']);
 
         $akun = User::create($data);

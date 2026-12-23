@@ -35,7 +35,7 @@
         /* Kepala tabel hijau tua + teks putih tebal, sama dengan tabel Laporan Kesehatan */
         .ik-tabel th { background: var(--strong); color: var(--on-primary); font-weight: 600; font-size: max(14px, .875rem); border-bottom: 0; }
         /* Popup pencatatan kontrol: ukuran isian ikut skala layar (rem), dibatasi 40-46px supaya tidak kebesaran */
-        .ik-dialog { --tinggi-isian: clamp(40px, 2.75rem, 46px); --tinggi-label: calc(1.4 * max(13px, .8125rem) + .5rem); width: min(54rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); }
+        .ik-dialog { --tinggi-isian: clamp(40px, 2.75rem, 46px); --tinggi-label: calc(1.4 * max(13px, .8125rem) + .5rem); width: min(76rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); }
         /* bagian popup = panel hijau muda seperti formulir aplikasi, supaya isian putih terlihat jelas */
         .ik-dialog .pl-panel { gap: 1rem; padding: 1.25rem; border-radius: var(--radius-image); }
         .ik-dialog .pl-panel .ik-bagian__judul { margin: 0; padding: 0; font: 600 1.375rem/1.25 var(--font-sans); letter-spacing: -.01rem; color: var(--heading); }
@@ -174,6 +174,10 @@
             </div>
             @if ($bisaEdit && ! $klb)
                 <div class="pl-page-actions">
+                    <button type="button" class="pl-btn pl-btn-secondary" data-ubah-keparahan aria-haspopup="dialog">
+                        <svg class="w-[1.125rem] h-[1.125rem]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125"/></svg>
+                        Ubah Tingkat Keparahan
+                    </button>
                     <button type="button" class="pl-btn pl-btn-secondary ik-sembuh" data-konfirmasi="konfirmasi-sembuh">
                         <svg class="w-[1.125rem] h-[1.125rem]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.75 6 6 9-13.5"/></svg>
                         Nyatakan Sembuh
@@ -548,6 +552,37 @@
         </script>
 
         @unless ($klb)
+        {{-- Popup ubah tingkat keparahan; #ubah-keparahan di URL (dari tabel laporan) langsung membukanya --}}
+        <dialog id="ubah-keparahan" class="pl-dialog" aria-labelledby="judul-keparahan">
+            <form method="POST" action="{{ route('laporan-kesehatan.keparahan', $keluhan) }}" class="pl-dialog__body">
+                @csrf
+                @method('PATCH')
+                <div>
+                    <h2 class="pl-dialog__title" id="judul-keparahan">Ubah Tingkat Keparahan</h2>
+                    <p class="pl-dialog__text">Sesuaikan dengan kondisi {{ $taruna->nama }} saat ini. Jadwal kontrolnya tidak ikut berubah.</p>
+                </div>
+                @include('laporan-kesehatan.partials.input-keparahan', ['terpilih' => $keluhan->status])
+                <div class="pl-dialog__actions">
+                    <button type="button" class="pl-btn pl-btn-ghost" data-tutup>Batal</button>
+                    <button type="submit" class="pl-btn pl-btn-primary">Simpan</button>
+                </div>
+            </form>
+        </dialog>
+
+        <script>
+            (() => {
+                const dialog = document.getElementById('ubah-keparahan');
+                document.querySelector('[data-ubah-keparahan]').addEventListener('click', () => dialog.showModal());
+                dialog.querySelector('[data-tutup]').addEventListener('click', () => dialog.close());
+                dialog.addEventListener('close', () => dialog.querySelector('form').reset()); // batal = pilihan kembali ke tingkat yang tersimpan
+                dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+                if (location.hash === '#ubah-keparahan') {
+                    dialog.showModal();
+                    history.replaceState(null, '', location.pathname + location.search);
+                }
+            })();
+        </script>
+
         @include('partials.konfirmasi', [
             'id' => 'konfirmasi-sembuh', 'nada' => 'primary', 'ikon' => 'selesai',
             'aksi' => route('laporan-kesehatan.toggle-sembuh', $keluhan), 'metode' => 'PATCH',
